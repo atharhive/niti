@@ -59,7 +59,7 @@ def _cpu_name(exec_cmd: ExecCmd, pf: str) -> str:
         try:
             out = exec_cmd("sysctl -n machdep.cpu.brand_string")
             return out.stdout.strip() or "unknown"
-        except Exception:  # noqa: BLE001 - informational only
+        except Exception:
             return "unknown"
     return platform_module.processor() or "unknown"
 
@@ -107,12 +107,12 @@ def detect_hardware(
         try:
             ram = _mac_ram_gb(exec_cmd)
             apple = "Apple" in cpu
-        except Exception as err:  # noqa: BLE001 - degrade, don't crash
+        except Exception as err:
             failures.append(f"mac RAM probe failed: {err}")
     elif pf == "linux":
         try:
             ram = _linux_ram_gb(read_text)
-        except Exception as err:  # noqa: BLE001
+        except Exception as err:
             failures.append(f"linux RAM probe failed: {err}")
     else:
         failures.append(f"RAM detection not implemented for {pf}")
@@ -123,7 +123,7 @@ def detect_hardware(
     if pf != "darwin":
         try:
             vendor, model, vram = _nvidia(exec_cmd)
-        except Exception as err:  # noqa: BLE001
+        except Exception as err:
             failures.append(f"nvidia-smi unavailable ({err}); assuming no discrete GPU")
 
     return HardwareInfo(

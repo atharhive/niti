@@ -18,6 +18,7 @@ from niti.tools.tax.rules import load_rules
 
 RULES = load_rules(config_dir() / "tax_rules" / "FY2025-26.yaml")
 
+
 @pytest.fixture(scope="module")
 def sharma_workbook(tmp_path_factory):
     gt = build_client(index=1, seed=2026)

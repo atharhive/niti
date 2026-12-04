@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import pytest
-
 from niti.config import config_dir
 from niti.llm.hardware import HardwareInfo
 from niti.llm.models import ModelCatalog, ModelChoice, load_catalog, recommend_model
@@ -57,7 +55,9 @@ class TestTierSelection:
 
     def test_apple_silicon_16gb_gets_best(self) -> None:
         choice = recommend_model(
-            hw(apple_silicon=True, gpu_vendor=None, gpu_model=None, vram_gb=None, total_ram_gb=16.0),
+            hw(
+                apple_silicon=True, gpu_vendor=None, gpu_model=None, vram_gb=None, total_ram_gb=16.0
+            ),
             CATALOG,
         )
         assert choice.tier_id == "best"
@@ -93,7 +93,10 @@ class TestCatalog:
 
     def test_choice_is_a_typed_model(self) -> None:
         choice = ModelChoice(
-            tier_id="standard", text_model="qwen3:4b", vision_model="qwen2.5vl:3b",
-            label="Standard", warning=None,
+            tier_id="standard",
+            text_model="qwen3:4b",
+            vision_model="qwen2.5vl:3b",
+            label="Standard",
+            warning=None,
         )
         assert ModelChoice.model_validate(choice.model_dump()) == choice

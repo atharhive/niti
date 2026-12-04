@@ -82,9 +82,7 @@ def _clause_holds(match: TierMatch, hw: HardwareInfo) -> bool:
         return False
     if match.min_ram_gb is not None and hw.total_ram_gb < match.min_ram_gb:
         return False
-    if match.apple_silicon and not hw.apple_silicon:
-        return False
-    return True
+    return not (match.apple_silicon and not hw.apple_silicon)
 
 
 def recommend_model(hw: HardwareInfo, catalog: ModelCatalog) -> ModelChoice:

@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from niti.llm.hardware import ExecResult, HardwareInfo, detect_hardware
+from niti.llm.hardware import ExecResult, detect_hardware
 
 
 def _runner(outputs: dict[str, ExecResult | Exception]) -> Callable[[str], ExecResult]:
@@ -67,7 +67,9 @@ class TestMacDetection:
         hw = detect_hardware(
             exec_cmd=_runner(
                 {
-                    "sysctl": ExecResult(stdout="hw.memsize: 17179869184\nmachdep.cpu.brand_string: Apple M2\n"),
+                    "sysctl": ExecResult(
+                        stdout="hw.memsize: 17179869184\nmachdep.cpu.brand_string: Apple M2\n"
+                    ),
                     "system_profiler": ExecResult(stdout="Chipset Model: Apple M2\n"),
                 }
             ),
