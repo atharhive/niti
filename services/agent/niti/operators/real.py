@@ -1,47 +1,51 @@
 """Real laptop adapters: screen capture, input driving, template checkpoints.
 
-Heavy libraries (mss, pynput/pyautogui, OpenCV) import lazily inside the
-constructors/methods, so this module is importable on the CI/VPS while the
-[vision] extra stays uninstalled there (ADR-0002). Everything here runs only
-on the demo laptop, per docs/DEMO.md.
+Availability is checked with find_spec (no crash-on-import); heavy libraries
+still import lazily so this module loads on the CI/VPS while the [vision]
+extra stays uninstalled there (ADR-0002). Everything here runs only on the
+demo laptop, per docs/DEMO.md.
 """
 
 from __future__ import annotations
 
 import base64
+import importlib.util
 
 from niti.operators.driver import Screen
+
+_VISION_HINT = (
+    "the vision extras are not installed; on the demo laptop run: pip install -e '.[vision]'"
+)
+
+
+def _require(module: str) -> None:
+    if importlib.util.find_spec(module) is None:
+        raise ImportError(f"{module} is not installed; {_VISION_HINT}")
 
 
 class RealScreenSource:
     """mss capture normalized to logical pixels (UI-TARS pattern A)."""
 
     def __init__(self) -> None:
-        try:
-            import mss  # type: ignore[import-not-found]
-        except ImportError as err:
-            raise ImportError(
-                "mss is not installed; install the vision extras on the laptop: "
-                "pip install -e '.[vision]'"
-            ) from err
+        _require("mss")
         import ctypes
 
         scale = 1.0
         try:  # Windows HiDPI: report the true logical resolution
-            ctypes.windll.user32.SetProcessDPIAware()  # type: ignore[attr-defined]
-            scale = ctypes.windll.shcore.GetScaleFactorForDevice(0) / 100.0  # type: ignore[attr-defined]
+            ctypes.windll.user32.SetProcessDPIAware()
+            scale = ctypes.windll.shcore.GetScaleFactorForDevice(0) / 100.0
         except (AttributeError, OSError):
             pass
         self._scale = scale
-        self._mss = mss
 
     async def capture(self) -> Screen:
         import asyncio
 
         def grab() -> Screen:
+            import mss
             import mss.tools
 
-            with self._mss.mss() as sct:
+            with mss.mss() as sct:
                 monitor = sct.monitors[1]
                 raw = sct.grab(monitor)
                 png = mss.tools.to_png(raw.bgra, raw.size)
@@ -55,17 +59,13 @@ class RealScreenSource:
 
 
 class PyAutoGuiDriver:
-    """pyautogui/pynput input driver. Keyboard-first: hotkeys beat pixel clicks."""
+    """pyautogui input driver. Keyboard-first: hotkeys beat pixel clicks."""
 
     def __init__(self) -> None:
-        try:
-            import pyautogui  # type: ignore[import-not-found]
-        except ImportError as err:
-            raise ImportError(
-                "pyautogui is not installed; install the vision extras on the "
-                "laptop: pip install -e '.[vision]'"
-            ) from err
-        pyautogui.FAILSAFE = True  # slam the mouse to a corner to abort
+        _require("pyautogui")
+        import pyautogui
+
+        pyautogui.FAILSAFE = True  # slam the mouse to a screen corner to abort
         self._gui = pyautogui
 
     def click(self, x: int, y: int) -> None:
@@ -92,14 +92,8 @@ class TemplateCheckpoint:
     """OpenCV template match against a saved reference crop of a key screen."""
 
     def __init__(self, reference_png: str, threshold: float = 0.75) -> None:
-        try:
-            import cv2  # type: ignore[import-not-found]  # noqa: F401
-            import numpy as np  # type: ignore[import-not-found]  # noqa: F401
-        except ImportError as err:
-            raise ImportError(
-                "opencv is not installed; install the vision extras on the "
-                "laptop: pip install -e '.[vision]'"
-            ) from err
+        _require("cv2")
+        _require("numpy")
         self._reference_png = reference_png
         self.threshold = threshold
 

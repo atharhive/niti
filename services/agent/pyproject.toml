@@ -66,6 +66,12 @@ files = ["niti"]
 module = "sqlmodel.*"
 ignore_missing_imports = true
 
+# laptop-only heavy adapters, absent from CI (ADR-0002): checked at runtime
+# with find_spec in niti/operators/real.py
+[[tool.mypy.overrides]]
+module = ["mss", "mss.*", "pyautogui", "cv2", "numpy.*"]
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"

@@ -33,8 +33,8 @@ def test_template_checkpoint_needs_vision_extras() -> None:
 
 
 def test_screen_to_b64_is_pure() -> None:
-    from niti.operators.real import screen_to_b64
     from niti.operators.driver import Screen
+    from niti.operators.real import screen_to_b64
 
     screen = Screen(png=b"fakepng", width=10, height=10)
     assert screen_to_b64(screen) == base64.b64encode(b"fakepng").decode()
