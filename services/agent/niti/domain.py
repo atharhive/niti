@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import re
 from datetime import date
-from enum import Enum
+from enum import StrEnum
 from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, field_validator, model_validator
@@ -44,7 +44,7 @@ def _validate_fy(value: str) -> str:
     return value
 
 
-class Severity(str, Enum):
+class Severity(StrEnum):
     INFO = "info"
     MINOR = "minor"
     MAJOR = "major"

@@ -7,8 +7,8 @@ from pathlib import Path
 
 from niti.domain import AISData
 from niti.formatting import parse_inr
-from niti.tools.pdf import extract_text
 from niti.tools.parsers import ParseError
+from niti.tools.pdf import extract_text
 
 _PAN = r"[A-Z]{5}[0-9]{4}[A-Z]"
 _MONEY = r"Rs\.\s*([0-9,]+)"

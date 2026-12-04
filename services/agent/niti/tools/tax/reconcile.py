@@ -14,7 +14,10 @@ from __future__ import annotations
 from niti.domain import AISData, BankStatementData, Form16Data, Mismatch, Severity
 
 _DECLARATION_ORDER: list[tuple[str, str]] = [
-    ("savings_interest", "Interest reported to the AIS was not declared to the employer (missing in Form 16)"),
+    (
+        "savings_interest",
+        "Interest reported to the AIS was not declared to the employer (missing in Form 16)",
+    ),
     ("fd_interest", "FD interest visible in the AIS was never declared as other income"),
     ("dividends", "Dividends visible in the AIS were never declared as other income"),
 ]
@@ -50,12 +53,13 @@ def reconcile(form16: Form16Data, ais: AISData, bank: BankStatementData) -> list
 
     interest = bank_interest_total(bank)
     if ais.savings_interest != interest:
+        reason = "Bank statement interest credits differ from the AIS savings interest"
         mismatches.append(
             Mismatch(
                 field="savings_interest",
                 values={"ais": ais.savings_interest, "bank": interest},
                 severity=Severity.MINOR,
-                likely_reason="Bank statement interest credits differ from the AIS savings interest",
+                likely_reason=reason,
             )
         )
 

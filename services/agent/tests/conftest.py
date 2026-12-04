@@ -58,10 +58,20 @@ def ais() -> AISData:
 @pytest.fixture
 def bank() -> BankStatementData:
     txns = [
-        BankTxn(date=date(2025, 4, 10), narration="SALARY CREDIT APR", ref="TXN001",
-                credit=103_000, balance=310_000),
-        BankTxn(date=date(2025, 7, 31), narration="INT.CREDIT Q1 SB-INT", ref="TXN002",
-                credit=3_100, balance=418_000),
+        BankTxn(
+            date=date(2025, 4, 10),
+            narration="SALARY CREDIT APR",
+            ref="TXN001",
+            credit=103_000,
+            balance=310_000,
+        ),
+        BankTxn(
+            date=date(2025, 7, 31),
+            narration="INT.CREDIT Q1 SB-INT",
+            ref="TXN002",
+            credit=3_100,
+            balance=418_000,
+        ),
     ]
     return BankStatementData(
         bank_name="TEST Cooperative Bank",

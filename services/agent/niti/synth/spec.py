@@ -28,14 +28,48 @@ from niti.domain import (
 PAN_FAKE_MARKER = "TEST"
 
 FIRST_NAMES = [
-    "Alpha", "Bharat", "Chandan", "Devika", "Esha", "Farhan", "Gita", "Harsh",
-    "Ishaan", "Jaya", "Kabir", "Lakshmi", "Manav", "Nisha", "Om", "Priya",
-    "Qadir", "Rohini", "Suraj", "Tanvi",
+    "Alpha",
+    "Bharat",
+    "Chandan",
+    "Devika",
+    "Esha",
+    "Farhan",
+    "Gita",
+    "Harsh",
+    "Ishaan",
+    "Jaya",
+    "Kabir",
+    "Lakshmi",
+    "Manav",
+    "Nisha",
+    "Om",
+    "Priya",
+    "Qadir",
+    "Rohini",
+    "Suraj",
+    "Tanvi",
 ]
 LAST_NAMES = [
-    "Sharma", "Verma", "Iyer", "Patel", "Reddy", "Nair", "Mehta", "Gupta",
-    "Singh", "Bose", "Kulkarni", "Joshi", "Desai", "Rao", "Menon", "Chopra",
-    "Bhatt", "Dutta", "Pillai", "Shah",
+    "Sharma",
+    "Verma",
+    "Iyer",
+    "Patel",
+    "Reddy",
+    "Nair",
+    "Mehta",
+    "Gupta",
+    "Singh",
+    "Bose",
+    "Kulkarni",
+    "Joshi",
+    "Desai",
+    "Rao",
+    "Menon",
+    "Chopra",
+    "Bhatt",
+    "Dutta",
+    "Pillai",
+    "Shah",
 ]
 
 EMPLOYERS: Sequence[tuple[str, str, str]] = [
@@ -46,13 +80,35 @@ EMPLOYERS: Sequence[tuple[str, str, str]] = [
 ]
 
 FY = "2025-26"
-MONTHS = [(2025, 4), (2025, 5), (2025, 6), (2025, 7), (2025, 8), (2025, 9),
-          (2025, 10), (2025, 11), (2025, 12), (2026, 1), (2026, 2), (2026, 3)]
-INTEREST_QUARTER_ENDS = [date(2025, 6, 30), date(2025, 9, 30), date(2025, 12, 31), date(2026, 3, 31)]
+MONTHS = [
+    (2025, 4),
+    (2025, 5),
+    (2025, 6),
+    (2025, 7),
+    (2025, 8),
+    (2025, 9),
+    (2025, 10),
+    (2025, 11),
+    (2025, 12),
+    (2026, 1),
+    (2026, 2),
+    (2026, 3),
+]
+INTEREST_QUARTER_ENDS = [
+    date(2025, 6, 30),
+    date(2025, 9, 30),
+    date(2025, 12, 31),
+    date(2026, 3, 31),
+]
 
 # index -> planted field; fixed by design, independent of seed
-PLANTED_FIELDS = {1: "savings_interest", 5: "tds_totals", 9: "salary_income",
-                  13: "savings_interest", 17: "fd_interest"}
+PLANTED_FIELDS = {
+    1: "savings_interest",
+    5: "tds_totals",
+    9: "salary_income",
+    13: "savings_interest",
+    17: "fd_interest",
+}
 
 DEMO_SAVINGS_INTEREST = 14_200  # the brief's demo figure for TEST Alpha Sharma
 
@@ -190,8 +246,10 @@ def _build_bank(
     monthly_salary = round(gross_salary / 12)
 
     entries: list[tuple[date, str, int, int]] = []  # (date, narration, debit, credit)
-    for (year, month) in MONTHS:
-        entries.append((date(year, month, 10), f"SALARY CREDIT {month:02d}/{year}", 0, monthly_salary))
+    for year, month in MONTHS:
+        entries.append(
+            (date(year, month, 10), f"SALARY CREDIT {month:02d}/{year}", 0, monthly_salary)
+        )
         entries.append((date(year, month, 5), "RENT AUTO DEBIT", rent, 0))
     base_q = savings_interest // 4
     last_q = savings_interest - 3 * base_q
@@ -208,7 +266,14 @@ def _build_bank(
     for n, (when, narration, debit, credit) in enumerate(entries, start=1):
         running += credit - debit
         transactions.append(
-            BankTxn(date=when, narration=narration, ref=f"TXN{n:03d}", debit=debit, credit=credit, balance=running)
+            BankTxn(
+                date=when,
+                narration=narration,
+                ref=f"TXN{n:03d}",
+                debit=debit,
+                credit=credit,
+                balance=running,
+            )
         )
     return BankStatementData(
         bank_name="TEST Cooperative Bank",
@@ -225,20 +290,25 @@ def _planted_for(index: int, planted: str) -> list[PlantedMismatch]:
     reasons = {
         "savings_interest": (
             "Interest reported to the AIS was not declared to the employer (missing in Form 16)"
-            if index == 1 else
-            "Bank statement credits less savings interest than the AIS reports"
+            if index == 1
+            else "Bank statement credits less savings interest than the AIS reports"
         ),
         "tds_totals": "TDS deposited per Form 16 does not match the AIS/26AS totals",
         "salary_income": "Salary reported to the AIS exceeds the Form 16 gross salary",
         "fd_interest": "FD interest visible in the AIS was never declared as other income",
     }
-    severities = {"savings_interest": "major", "salary_income": "major", "tds_totals": "minor", "fd_interest": "minor"}
+    severities = {
+        "savings_interest": "major",
+        "salary_income": "major",
+        "tds_totals": "minor",
+        "fd_interest": "minor",
+    }
     if not planted:
         return []
     return [
         PlantedMismatch(
             field=planted,
             description=reasons[planted],
-            severity=severities[planted],  # type: ignore[arg-type]
+            severity=severities[planted],
         )
     ]

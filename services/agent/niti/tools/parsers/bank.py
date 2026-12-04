@@ -8,8 +8,8 @@ from pathlib import Path
 
 from niti.domain import BankStatementData, BankTxn
 from niti.formatting import parse_inr
-from niti.tools.pdf import extract_tables, extract_text
 from niti.tools.parsers import ParseError
+from niti.tools.pdf import extract_tables, extract_text
 
 
 def _search(text: str, field: str, pattern: str) -> str:

@@ -51,7 +51,11 @@ def test_demo_client_sharma_has_the_briefs_mismatch() -> None:
 
 def test_exactly_five_planted_mismatches_with_expected_fields() -> None:
     batch = build_batch(seed=2026, count=20)
-    planted = {gt.client.client_id: [pm.field for pm in gt.planted_mismatches] for gt in batch if gt.planted_mismatches}
+    planted = {
+        gt.client.client_id: [pm.field for pm in gt.planted_mismatches]
+        for gt in batch
+        if gt.planted_mismatches
+    }
     assert planted == {
         "client_01": ["savings_interest"],
         "client_05": ["tds_totals"],

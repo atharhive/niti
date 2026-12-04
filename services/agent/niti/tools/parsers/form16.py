@@ -7,8 +7,8 @@ from pathlib import Path
 
 from niti.domain import Deductions, Form16Data
 from niti.formatting import parse_inr
-from niti.tools.pdf import extract_text
 from niti.tools.parsers import ParseError
+from niti.tools.pdf import extract_text
 
 _PAN = r"[A-Z]{5}[0-9]{4}[A-Z]"
 _TAN = r"[A-Z]{4}[0-9]{5}[A-Z]"
@@ -41,7 +41,9 @@ def parse_form16_text(text: str) -> Form16Data:
         gross_salary=_money(text, "Gross Salary", "Gross Salary"),
         allowances_exempt=_money(text, "Exempt Allowances", "Exempt Allowances"),
         perquisites=_money(text, "Perquisites", "Perquisites"),
-        income_from_other_sources=_money(text, "Income from Other Sources", "Income from Other Sources"),
+        income_from_other_sources=_money(
+            text, "Income from Other Sources", "Income from Other Sources"
+        ),
         deductions=Deductions(
             section_80c=_money(text, "Deduction 80C", r"Deduction 80C"),
             section_80ccd1b=_money(text, "Deduction 80CCD(1B)", r"Deduction 80CCD\(1B\)"),

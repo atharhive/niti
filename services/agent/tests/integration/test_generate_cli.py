@@ -54,4 +54,7 @@ def test_cli_output_is_byte_identical_for_same_seed(tmp_path: Path) -> None:
     files_b = sorted(p for p in b.rglob("*") if p.is_file())
     assert [p.relative_to(a) for p in files_a] == [p.relative_to(b) for p in files_b]
     for fa, fb in zip(files_a, files_b, strict=True):
-        assert hashlib.sha256(fa.read_bytes()).hexdigest() == hashlib.sha256(fb.read_bytes()).hexdigest(), fa
+        assert (
+            hashlib.sha256(fa.read_bytes()).hexdigest()
+            == hashlib.sha256(fb.read_bytes()).hexdigest()
+        ), fa

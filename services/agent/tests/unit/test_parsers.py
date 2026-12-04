@@ -77,7 +77,7 @@ class TestBankParser:
         assert parsed == gt.bank
 
     def test_every_txn_has_a_ref_and_one_side(self, rendered) -> None:
-        gt, _, bnk, _ = rendered["client_01"]
+        _gt, _, bnk, _ = rendered["client_01"]
         for txn in parse_bank_pdf(bnk).transactions:
             assert txn.ref.startswith("TXN")
             assert bool(txn.debit) != bool(txn.credit)

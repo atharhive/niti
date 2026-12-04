@@ -74,3 +74,9 @@ addopts = "-q"
 markers = [
     "integration: end-to-end slices over fakes (no network, no model)",
 ]
+
+[dependency-groups]
+dev = [
+    "types-pyyaml>=6.0.12.20261122",
+    "types-reportlab>=5.1.0.20261204",
+]
