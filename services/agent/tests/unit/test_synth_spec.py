@@ -108,7 +108,8 @@ def test_planted_interest_mismatch_bank_understates_ais() -> None:
 def test_planted_fd_interest_missing_from_form16() -> None:
     gt = build_client(index=17, seed=2026)
     assert gt.ais.fd_interest > 0
-    assert gt.form16.income_from_other_sources == 0
+    # savings interest IS declared; only the FD interest is missing
+    assert gt.form16.income_from_other_sources == gt.ais.savings_interest
 
 
 def _bank_interest_total(gt: GroundTruth) -> int:

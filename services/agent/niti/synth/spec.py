@@ -104,7 +104,7 @@ def build_client(index: int, seed: int) -> GroundTruth:
     elif planted == "savings_interest" and index == 13:
         bank_interest_shortfall = 3_000  # bank credits less than AIS reports
     elif planted == "fd_interest":
-        income_other = 0  # FD interest reached AIS but was never declared
+        income_other = savings_interest  # savings declared; the FD interest never was
 
     form16 = Form16Data(
         employer_name=employer_name,
