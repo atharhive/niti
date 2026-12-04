@@ -122,8 +122,9 @@ def render_bank_pdf(gt: GroundTruth, out: Path) -> None:
         )
     )
     story = [
-        Paragraph(html.escape(f"ACCOUNT STATEMENT (SYNTHETIC SAMPLE) — {b.bank_name}"), _TITLE),
+        Paragraph(html.escape("ACCOUNT STATEMENT (SYNTHETIC SAMPLE)"), _TITLE),
         Spacer(1, 8),
+        _para(f"Bank Name: {b.bank_name}"),
         _para(f"Account Holder: {b.account_holder}"),
         _para(f"Account Number: {b.account_number_masked}"),
         _para(f"Period: {b.period_from.strftime('%d/%m/%Y')} to {b.period_to.strftime('%d/%m/%Y')}"),
