@@ -1,0 +1,17 @@
+[package]
+name = "niti-desktop"
+version = "0.1.0"
+edition = "2021"
+
+# Thin shell: the app logic lives in the TypeScript frontend and the Python
+# sidecar. Built on the laptop (never on the CI/VPS — see docs/DEMO.md).
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "blocking"] }
+
+[features]
+custom-protocol = ["tauri/custom-protocol"]

@@ -43,4 +43,20 @@ jobs:
           python scripts/generate_synthetic_clients.py --seed 2026 --out data/samples
           git diff --exit-code data/samples || { echo "Generator output drifted: commit the regenerated samples."; exit 1; }
 
-  # frontend job is added when apps/desktop lands (npm ci + tsc + eslint + vitest)
+  frontend:
+    name: Desktop UI (tsc + vitest)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install
+        run: npm ci
+      - name: Typecheck
+        run: npx tsc --noEmit
+      - name: Tests
+        run: npm run test
