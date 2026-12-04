@@ -32,7 +32,7 @@ def sharma_workbook(tmp_path_factory):
     comp = compute_tax(inputs, RULES)
     mismatches = reconcile(gt.form16, gt.ais, gt.bank)
     out = tmp_path_factory.mktemp("xlsx") / "computation.xlsx"
-    build_computation_workbook(gt, comp, mismatches, out)
+    build_computation_workbook(gt.client.name, gt.client.pan, gt.form16, comp, mismatches, out)
     return gt, comp, mismatches, load_workbook(out)
 
 
@@ -114,7 +114,7 @@ class TestMismatchSheet:
             RULES,
         )
         out = tmp_path / "clean.xlsx"
-        build_computation_workbook(gt, comp, [], out)
+        build_computation_workbook(gt.client.name, gt.client.pan, gt.form16, comp, [], out)
         mm_sheet = load_workbook(out)["Mismatches"]
         values = [str(c.value) for row in mm_sheet.iter_rows() for c in row]
         assert any("no mismatches" in v.lower() for v in values)

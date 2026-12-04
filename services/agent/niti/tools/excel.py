@@ -15,7 +15,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill
 from openpyxl.worksheet.worksheet import Worksheet
 
-from niti.domain import GroundTruth, Mismatch
+from niti.domain import Form16Data, Mismatch
 from niti.formatting import format_inr
 from niti.tools.tax.compute import TaxComputation
 
@@ -35,14 +35,16 @@ def _label_value(sheet: Worksheet, row: int, label: str, value: int | str) -> No
 
 
 def build_computation_workbook(
-    gt: GroundTruth,
+    client_name: str,
+    client_pan: str,
+    form16: Form16Data,
     comp: TaxComputation,
     mismatches: list[Mismatch],
     out: Path,
 ) -> Path:
     """Write the computation workbook for one client. Returns the path."""
     wb = Workbook()
-    f = gt.form16
+    f = form16
 
     comp_sheet = wb.active
     assert comp_sheet is not None
@@ -51,8 +53,8 @@ def build_computation_workbook(
     comp_sheet["A1"].font = BOLD
 
     rows: list[tuple[str, int | str]] = [
-        ("Client", gt.client.name),
-        ("PAN", gt.client.pan),
+        ("Client", client_name),
+        ("PAN", client_pan),
         ("Assessment Year", comp.assessment_year),
         ("Gross Salary", f.gross_salary),
         ("Exempt Allowances (less)", f.allowances_exempt),
