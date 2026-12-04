@@ -1,5 +1,7 @@
 # Model tiers for Niti's one-click picker.
 # `llm.models.recommend_model(hw)` reads THIS file, never hard-codes tiers.
+# A tier matches when ANY clause holds; within a clause every key must hold.
+# The list is ordered weakest -> strongest; the strongest match wins.
 # Verify tags on https://ollama.com/library before changing them.
 
 ollama_base_url: http://localhost:11434
@@ -7,32 +9,30 @@ ollama_base_url: http://localhost:11434
 tiers:
   - id: lite
     text_model: qwen3:1.7b
-    vision_model: null        # too heavy for this tier
+    vision_model: null          # too heavy for this tier
     label: "Lite mode"
     warning: "Low-resource machine: expect slower, less reliable steps."
-    requires:                 # match when: no dedicated GPU AND <= 8 GB RAM
-      min_vram_gb: 0
-      max_ram_gb: 8
+    match_any:
+      - { gpu: absent, max_ram_gb: 8 }
 
   - id: standard
     text_model: qwen3:4b
     vision_model: qwen2.5vl:3b
     label: "Standard"
     warning: null
-    requires:                 # >= 4 GB VRAM, OR (no GPU and >= 16 GB RAM)
-      min_vram_gb: 4
+    match_any:
+      - { min_vram_gb: 4 }                      # e.g. RTX 2050
+      - { gpu: absent, min_ram_gb: 16 }        # capable CPU-only machine
 
   - id: best
     text_model: qwen3:8b
     vision_model: qwen2.5vl:3b
     label: "Best quality"
     warning: null
-    requires:                 # >= 8 GB VRAM, OR Apple Silicon with >= 16 GB unified memory
-      min_vram_gb: 8
-      apple_silicon_min_ram_gb: 16
-
-cpu_fallback_ram_gb: 16        # no GPU + this much RAM -> standard tier
+    match_any:
+      - { min_vram_gb: 8 }
+      - { apple_silicon: true, min_ram_gb: 16 }  # unified memory
 
 defaults:
-  thinking_mode: false        # OFF for simple steps (speed); ON only for planning/reconciliation
+  thinking_mode: false          # OFF for simple steps (speed); ON for planning/reconciliation
   keep_alive_minutes: 5
