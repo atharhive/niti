@@ -1,0 +1,50 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+dist/
+build/
+
+# Node / frontend
+node_modules/
+apps/desktop/dist/
+*.tsbuildinfo
+
+# Rust / Tauri
+apps/desktop/src-tauri/target/
+apps/desktop/src-tauri/gen/
+
+# Secrets and environment
+.env
+.env.*
+*.pem
+*.key
+
+# Model weights and local runtimes
+*.gguf
+*.bin
+models/
+
+# Local app data (never real client data)
+data/local/
+*.sqlite
+*.sqlite-journal
+*.db-journal
+
+# Generated eval outputs are committed deliberately (eval/report.md) but not scratch
+eval/scratch/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/

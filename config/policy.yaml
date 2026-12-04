@@ -1,0 +1,52 @@
+# Niti action policy.
+# `approvals.policy.classify(tool, action)` reads THIS file.
+# Classes: auto | needs_approval | forbidden
+# Rules are matched top-down; first match wins. Unlisted actions default to `default_class`.
+
+default_class: needs_approval   # fail safe: unknown actions need a human
+
+rules:
+  # -- Forbidden: never, not even with approval --------------------------------
+  - tool: "*"
+    action: "file.delete"
+    class: forbidden
+  - tool: "*"
+    action: "tax.file_return"
+    class: forbidden           # Niti never files. The CA files, always.
+  - tool: "*"
+    action: "outbox.send_direct"
+    class: forbidden           # SMTP bypass of the approval queue
+
+  # -- Needs approval (always) ---------------------------------------------------
+  - tool: "outbox"
+    action: "queue_email"
+    class: needs_approval      # drafting is auto; LEAVING the machine is not
+  - tool: "calendar"
+    action: "add_event"
+    class: auto
+  - tool: "vision"
+    action: "*"
+    class: needs_approval     # every vision-mode action that touches the screen
+  - tool: "mail"
+    action: "*"
+    class: auto               # reading local mail is harmless
+  - tool: "pdf"
+    action: "*"
+    class: auto
+  - tool: "tax"
+    action: "compute"
+    class: auto
+  - tool: "tax"
+    action: "reconcile"
+    class: auto
+  - tool: "excel"
+    action: "build_computation"
+    class: auto
+  - tool: "tracker"
+    action: "update"
+    class: auto
+
+overrides:
+  # A scripted vision flow approved ONCE in the approval queue covers its whole
+  # sub-goal sequence (policy documented in ADR-0006).
+  vision_flow_approval_scope: "flow"

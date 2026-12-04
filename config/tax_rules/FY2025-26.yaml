@@ -1,0 +1,88 @@
+# Indian income-tax rules, FY 2025-26 (AY 2026-27), resident individual salaried.
+#
+# STATUS: draft for CA review. Encoded from the Finance Act 2025 slabs.
+# Niti's `tax.compute` reads THIS file — never hard-codes numbers — and every
+# output it produces is labelled "Draft for CA review".
+#
+# Convention: all amounts in whole rupees. "L" = 1,00,000.
+
+meta:
+  assessment_year: "2026-27"
+  financial_year: "2025-26"
+  draft_for_ca_review: true
+  references:
+    - "Section 115BAC(1A) — new regime slabs and surcharge cap"
+    - "Section 16(ia) — standard deduction"
+    - "Section 87A — rebate; marginal relief"
+    - "Finance Act (No. 2) 2025 — revised new-regime slabs"
+
+cess:
+  health_education: 0.04        # 4% on (tax + surcharge)
+
+surcharge:
+  # applied on income tax when total income exceeds:
+  thresholds:
+    - above: 5000000            # > ₹50 L
+      rate: 0.10
+    - above: 10000000           # > ₹1 cr
+      rate: 0.15
+    - above: 20000000           # > ₹2 cr
+      rate: 0.25
+    - above: 50000000           # > ₹5 cr
+      rate: 0.37
+  max_rate_new_regime: 0.25     # 115BAC(1A) caps surcharge at 25%
+
+regimes:
+  new:
+    slabs:
+      - up_to: 400000
+        rate: 0.0
+      - up_to: 800000
+        rate: 0.05
+      - up_to: 1200000
+        rate: 0.10
+      - up_to: 1600000
+        rate: 0.15
+      - up_to: 2000000
+        rate: 0.20
+      - up_to: 2400000
+        rate: 0.25
+      - up_to: null              # no upper bound
+        rate: 0.30
+    standard_deduction_salaried: 75000
+    rebate_87a:
+      income_limit: 1200000      # total income up to ₹12 L
+      max_rebate: 60000
+      marginal_relief: true      # tax payable never exceeds income − 12 L just above the limit
+    deductions_allowed:
+      - id: standard_deduction
+        cap: 75000
+      - id: nps_employer_80ccd2
+        cap: null                # 14% of salary; computed, not capped here
+    deductions_disallowed: [80C, 80D, 80TTA, HRA, LTA, home_loan_interest]
+
+  old:
+    slabs:
+      - up_to: 250000
+        rate: 0.0
+      - up_to: 500000
+        rate: 0.05
+      - up_to: 1000000
+        rate: 0.20
+      - up_to: null
+        rate: 0.30
+    standard_deduction_salaried: 50000
+    rebate_87a:
+      income_limit: 500000      # total income up to ₹5 L
+      max_rebate: 12500
+      marginal_relief: false
+    deductions_allowed:
+      - id: 80c
+        cap: 150000
+      - id: 80ccd1b             # NPS additional
+        cap: 50000
+      - id: 80d                 # health insurance
+        cap: 25000               # self (higher for senior citizens; Niti asks the CA)
+      - id: 80tta               # savings interest
+        cap: 10000
+    deductions_disallowed: []
