@@ -70,7 +70,7 @@ CLICK = (
 TYPE = (
     '{"action":"type","target_description":"Name field",'
     '"x":400,"y":200,"text":"Sharma","reason":"enter the ledger name"}'
-)'
+)
 DONE = '{"action":"done","target_description":"ledger saved","reason":"entry complete"}'
 
 
