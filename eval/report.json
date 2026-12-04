@@ -1,0 +1,164 @@
+{
+  "clients": [
+    {
+      "client_id": "client_01",
+      "planted_fields": [
+        "savings_interest"
+      ],
+      "detected_fields": [
+        "savings_interest"
+      ],
+      "parsers_exact": true,
+      "seconds": 0.26578533509746194
+    },
+    {
+      "client_id": "client_02",
+      "planted_fields": [],
+      "detected_fields": [],
+      "parsers_exact": true,
+      "seconds": 0.20872469013556838
+    },
+    {
+      "client_id": "client_03",
+      "planted_fields": [],
+      "detected_fields": [],
+      "parsers_exact": true,
+      "seconds": 0.20242686802521348
+    },
+    {
+      "client_id": "client_04",
+      "planted_fields": [],
+      "detected_fields": [],
+      "parsers_exact": true,
+      "seconds": 0.19979992229491472
+    },
+    {
+      "client_id": "client_05",
+      "planted_fields": [
+        "tds_totals"
+      ],
+      "detected_fields": [
+        "tds_totals"
+      ],
+      "parsers_exact": true,
+      "seconds": 0.20022845501080155
+    },
+    {
+      "client_id": "client_06",
+      "planted_fields": [],
+      "detected_fields": [],
+      "parsers_exact": true,
+      "seconds": 0.204426440410316
+    },
+    {
+      "client_id": "client_07",
+      "planted_fields": [],
+      "detected_fields": [],
+      "parsers_exact": true,
+      "seconds": 0.2544934139586985
+    },
+    {
+      "client_id": "client_08",
+      "planted_fields": [],
+      "detected_fields": [],
+      "parsers_exact": true,
+      "seconds": 0.1953054373152554
+    },
+    {
+      "client_id": "client_09",
+      "planted_fields": [
+        "salary_income"
+      ],
+      "detected_fields": [
+        "salary_income"
+      ],
+      "parsers_exact": true,
+      "seconds": 0.20188548136502504
+    },
+    {
+      "client_id": "client_10",
+      "planted_fields": [],
+      "detected_fields": [],
+      "parsers_exact": true,
+      "seconds": 0.20712119387462735
+    },
+    {
+      "client_id": "client_11",
+      "planted_fields": [],
+      "detected_fields": [],
+      "parsers_exact": true,
+      "seconds": 0.2101171836256981
+    },
+    {
+      "client_id": "client_12",
+      "planted_fields": [],
+      "detected_fields": [],
+      "parsers_exact": true,
+      "seconds": 0.20183926774188876
+    },
+    {
+      "client_id": "client_13",
+      "planted_fields": [
+        "savings_interest"
+      ],
+      "detected_fields": [
+        "savings_interest"
+      ],
+      "parsers_exact": true,
+      "seconds": 0.20074808411300182
+    },
+    {
+      "client_id": "client_14",
+      "planted_fields": [],
+      "detected_fields": [],
+      "parsers_exact": true,
+      "seconds": 0.19182619079947472
+    },
+    {
+      "client_id": "client_15",
+      "planted_fields": [],
+      "detected_fields": [],
+      "parsers_exact": true,
+      "seconds": 0.20575536508113146
+    },
+    {
+      "client_id": "client_16",
+      "planted_fields": [],
+      "detected_fields": [],
+      "parsers_exact": true,
+      "seconds": 0.34221601439639926
+    },
+    {
+      "client_id": "client_17",
+      "planted_fields": [
+        "fd_interest"
+      ],
+      "detected_fields": [
+        "fd_interest"
+      ],
+      "parsers_exact": true,
+      "seconds": 0.19806343782693148
+    },
+    {
+      "client_id": "client_18",
+      "planted_fields": [],
+      "detected_fields": [],
+      "parsers_exact": true,
+      "seconds": 0.19772374909371138
+    },
+    {
+      "client_id": "client_19",
+      "planted_fields": [],
+      "detected_fields": [],
+      "parsers_exact": true,
+      "seconds": 0.18954177014529705
+    },
+    {
+      "client_id": "client_20",
+      "planted_fields": [],
+      "detected_fields": [],
+      "parsers_exact": true,
+      "seconds": 0.20612890226766467
+    }
+  ]
+}
