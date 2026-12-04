@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import uuid
 from collections.abc import Awaitable, Callable
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
@@ -17,6 +18,12 @@ from niti.llm.ollama import ToolCall
 from niti.tools.registry import Tool
 
 OnSubmit = Callable[["PendingApproval"], Awaitable[None]]
+
+
+def _to_decision(value: str) -> Literal["approve", "edit", "reject"]:
+    if value not in ("approve", "edit", "reject"):
+        raise ValueError(f"decision must be approve, edit or reject (got {value!r})")
+    return value  # type: ignore[return-value]
 
 
 class PendingApproval(BaseModel):
@@ -60,11 +67,13 @@ class AsyncApprovalGate:
         assert state.decision is not None
         return state.decision
 
-    def resolve(self, item_id: str, decision: str, args: dict[str, object] | None = None) -> PendingApproval:
+    def resolve(
+        self, item_id: str, decision: str, args: dict[str, object] | None = None
+    ) -> PendingApproval:
         entry = self._items.get(item_id)
         if entry is None:
             raise KeyError(f"no pending approval {item_id!r}")
         item, state = entry
-        state.decision = ApprovalDecision(decision=decision, args=args)  # type: ignore[arg-type]
+        state.decision = ApprovalDecision(decision=_to_decision(decision), args=args)
         state.event.set()
         return item

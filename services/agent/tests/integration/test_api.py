@@ -65,7 +65,9 @@ def make_ctx(tmp_path: Path, llm: ScriptedLLM) -> AppContext:
     policy = Policy(
         default_class=ActionClass.AUTO,
         rules=[
-            PolicyRule(tool="*", action="outbox.queue_email", action_class=ActionClass.NEEDS_APPROVAL)
+            PolicyRule(
+                tool="*", action="outbox.queue_email", action_class=ActionClass.NEEDS_APPROVAL
+            )
         ],
     )
     return AppContext(
@@ -107,7 +109,13 @@ class TestCommandJob:
         llm = ScriptedLLM(
             [
                 ChatResponse(content="1. Build the computation"),
-                ChatResponse(tool_calls=[ToolCall(name="excel.build_computation", arguments={"client_id": "client_01"})]),
+                ChatResponse(
+                    tool_calls=[
+                        ToolCall(
+                            name="excel.build_computation", arguments={"client_id": "client_01"}
+                        )
+                    ]
+                ),
                 ChatResponse(content="Computation sheet built; one mismatch found."),
             ]
         )
@@ -129,7 +137,18 @@ class TestCommandJob:
         llm = ScriptedLLM(
             [
                 ChatResponse(content="1. Draft the clarification email"),
-                ChatResponse(tool_calls=[ToolCall(name="outbox.queue_email", arguments={"to": "alpha@example.test", "subject": "Interest figure", "body": "Please confirm."})]),
+                ChatResponse(
+                    tool_calls=[
+                        ToolCall(
+                            name="outbox.queue_email",
+                            arguments={
+                                "to": "alpha@example.test",
+                                "subject": "Interest figure",
+                                "body": "Please confirm.",
+                            },
+                        )
+                    ]
+                ),
                 ChatResponse(content="Draft queued after approval."),
             ]
         )
@@ -166,7 +185,14 @@ class TestCommandJob:
         llm = ScriptedLLM(
             [
                 ChatResponse(content="1. Draft the email"),
-                ChatResponse(tool_calls=[ToolCall(name="outbox.queue_email", arguments={"to": "a@x.test", "subject": "s", "body": "b"})]),
+                ChatResponse(
+                    tool_calls=[
+                        ToolCall(
+                            name="outbox.queue_email",
+                            arguments={"to": "a@x.test", "subject": "s", "body": "b"},
+                        )
+                    ]
+                ),
                 ChatResponse(content="Understood, skipping the email."),
             ]
         )
@@ -214,7 +240,14 @@ class TestWebsocket:
         llm = ScriptedLLM(
             [
                 ChatResponse(content="1. Build it"),
-                ChatResponse(tool_calls=[ToolCall(name="tracker.update", arguments={"client_id": "client_01", "status": "itr_drafted"})]),
+                ChatResponse(
+                    tool_calls=[
+                        ToolCall(
+                            name="tracker.update",
+                            arguments={"client_id": "client_01", "status": "itr_drafted"},
+                        )
+                    ]
+                ),
                 ChatResponse(content="done"),
             ]
         )

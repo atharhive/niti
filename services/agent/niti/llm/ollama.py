@@ -129,8 +129,8 @@ class OllamaClient:
         model: str,
         messages: list[Message],
         tools: list[ToolSpec] | None = None,
-        images: list[str] | None = None,
         think: bool = False,
+        images: list[str] | None = None,
         keep_alive_minutes: int = 5,
     ) -> ChatResponse:
         """One chat turn. `think` is OFF by default (speed) per config/models.yaml."""
