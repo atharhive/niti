@@ -32,9 +32,11 @@ class RealScreenSource:
 
         scale = 1.0
         try:  # Windows HiDPI: report the true logical resolution
-            ctypes.windll.user32.SetProcessDPIAware()
-            scale = ctypes.windll.shcore.GetScaleFactorForDevice(0) / 100.0
-        except (AttributeError, OSError):
+            user32 = ctypes.cdll.LoadLibrary("user32.dll")
+            user32.SetProcessDPIAware()
+            shcore = ctypes.cdll.LoadLibrary("shcore.dll")
+            scale = shcore.GetScaleFactorForDevice(0) / 100.0
+        except (OSError, AttributeError):
             pass
         self._scale = scale
 
