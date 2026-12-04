@@ -71,18 +71,16 @@ async def _emit(bus: EventBus, kind: str, title: str, detail: str) -> None:
     await bus.emit(StepEvent(kind=kind, step=0, title=title, detail=detail))
 
 
-def _execute(driver: FakeDriver, action: object, x: int, y: int) -> None:
-    name = action.action
-    text = action.text
-    if name == "click":
+def _execute(driver: FakeDriver, action: VisionAction, x: int, y: int) -> None:
+    if action.action == "click":
         driver.click(x, y)
-    elif name == "double_click":
+    elif action.action == "double_click":
         driver.double_click(x, y)
-    elif name == "type":
-        driver.type_text(str(text))
-    elif name == "hotkey":
-        driver.hotkey(str(text))
-    elif name == "scroll":
+    elif action.action == "type":
+        driver.type_text(str(action.text))
+    elif action.action == "hotkey":
+        driver.hotkey(str(action.text))
+    elif action.action == "scroll":
         driver.scroll(int(y))
     # wait / done: nothing to execute
 
