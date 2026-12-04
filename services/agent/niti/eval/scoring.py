@@ -48,7 +48,7 @@ def render_report(results: list[EvalClientResult], manual_estimate_minutes: floa
     caught = sum(len(set(r.planted_fields) & set(r.detected_fields)) for r in results)
     auto_minutes = minutes_per_client(results)
 
-    title = f"# Niti evaluation report"
+    title = "# Niti evaluation report"
     summary = f"**{len(results)} client{'s' if len(results) != 1 else ''}** processed by the deterministic pipeline"
     detection = f"**{caught}/{planted_total} planted mismatches caught** (recall {recall:.0%}, precision {precision:.0%})"
     fields = f"**{accuracy:.0%} fields correct** (parser output exactly matches ground truth)"
