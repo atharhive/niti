@@ -49,7 +49,7 @@ class PullProgress(BaseModel):
 class ChatResponse(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    content: str
+    content: str = ""
     tool_calls: list[ToolCall] = Field(default_factory=list)
     done: bool = True
 
