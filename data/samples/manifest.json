@@ -1,0 +1,255 @@
+{
+  "seed": 2026,
+  "clients": [
+    {
+      "client_id": "client_01",
+      "name": "TEST Alpha Sharma",
+      "pan": "TESTP0001X",
+      "planted_mismatches": [
+        "savings_interest"
+      ],
+      "truth": "client_01/truth.json",
+      "files": [
+        "Form16_TEST_Alpha_Sharma.pdf",
+        "Bank_TEST_Alpha_Sharma.pdf",
+        "AIS_TEST_Alpha_Sharma.pdf"
+      ]
+    },
+    {
+      "client_id": "client_02",
+      "name": "TEST Bharat Verma",
+      "pan": "TESTP0002X",
+      "planted_mismatches": [],
+      "truth": "client_02/truth.json",
+      "files": [
+        "Form16_TEST_Bharat_Verma.pdf",
+        "Bank_TEST_Bharat_Verma.pdf",
+        "AIS_TEST_Bharat_Verma.pdf"
+      ]
+    },
+    {
+      "client_id": "client_03",
+      "name": "TEST Chandan Iyer",
+      "pan": "TESTP0003X",
+      "planted_mismatches": [],
+      "truth": "client_03/truth.json",
+      "files": [
+        "Form16_TEST_Chandan_Iyer.pdf",
+        "Bank_TEST_Chandan_Iyer.pdf",
+        "AIS_TEST_Chandan_Iyer.pdf"
+      ]
+    },
+    {
+      "client_id": "client_04",
+      "name": "TEST Devika Patel",
+      "pan": "TESTP0004X",
+      "planted_mismatches": [],
+      "truth": "client_04/truth.json",
+      "files": [
+        "Form16_TEST_Devika_Patel.pdf",
+        "Bank_TEST_Devika_Patel.pdf",
+        "AIS_TEST_Devika_Patel.pdf"
+      ]
+    },
+    {
+      "client_id": "client_05",
+      "name": "TEST Esha Reddy",
+      "pan": "TESTP0005X",
+      "planted_mismatches": [
+        "tds_totals"
+      ],
+      "truth": "client_05/truth.json",
+      "files": [
+        "Form16_TEST_Esha_Reddy.pdf",
+        "Bank_TEST_Esha_Reddy.pdf",
+        "AIS_TEST_Esha_Reddy.pdf"
+      ]
+    },
+    {
+      "client_id": "client_06",
+      "name": "TEST Farhan Nair",
+      "pan": "TESTP0006X",
+      "planted_mismatches": [],
+      "truth": "client_06/truth.json",
+      "files": [
+        "Form16_TEST_Farhan_Nair.pdf",
+        "Bank_TEST_Farhan_Nair.pdf",
+        "AIS_TEST_Farhan_Nair.pdf"
+      ]
+    },
+    {
+      "client_id": "client_07",
+      "name": "TEST Gita Mehta",
+      "pan": "TESTP0007X",
+      "planted_mismatches": [],
+      "truth": "client_07/truth.json",
+      "files": [
+        "Form16_TEST_Gita_Mehta.pdf",
+        "Bank_TEST_Gita_Mehta.pdf",
+        "AIS_TEST_Gita_Mehta.pdf"
+      ]
+    },
+    {
+      "client_id": "client_08",
+      "name": "TEST Harsh Gupta",
+      "pan": "TESTP0008X",
+      "planted_mismatches": [],
+      "truth": "client_08/truth.json",
+      "files": [
+        "Form16_TEST_Harsh_Gupta.pdf",
+        "Bank_TEST_Harsh_Gupta.pdf",
+        "AIS_TEST_Harsh_Gupta.pdf"
+      ]
+    },
+    {
+      "client_id": "client_09",
+      "name": "TEST Ishaan Singh",
+      "pan": "TESTP0009X",
+      "planted_mismatches": [
+        "salary_income"
+      ],
+      "truth": "client_09/truth.json",
+      "files": [
+        "Form16_TEST_Ishaan_Singh.pdf",
+        "Bank_TEST_Ishaan_Singh.pdf",
+        "AIS_TEST_Ishaan_Singh.pdf"
+      ]
+    },
+    {
+      "client_id": "client_10",
+      "name": "TEST Jaya Bose",
+      "pan": "TESTP0010X",
+      "planted_mismatches": [],
+      "truth": "client_10/truth.json",
+      "files": [
+        "Form16_TEST_Jaya_Bose.pdf",
+        "Bank_TEST_Jaya_Bose.pdf",
+        "AIS_TEST_Jaya_Bose.pdf"
+      ]
+    },
+    {
+      "client_id": "client_11",
+      "name": "TEST Kabir Kulkarni",
+      "pan": "TESTP0011X",
+      "planted_mismatches": [],
+      "truth": "client_11/truth.json",
+      "files": [
+        "Form16_TEST_Kabir_Kulkarni.pdf",
+        "Bank_TEST_Kabir_Kulkarni.pdf",
+        "AIS_TEST_Kabir_Kulkarni.pdf"
+      ]
+    },
+    {
+      "client_id": "client_12",
+      "name": "TEST Lakshmi Joshi",
+      "pan": "TESTP0012X",
+      "planted_mismatches": [],
+      "truth": "client_12/truth.json",
+      "files": [
+        "Form16_TEST_Lakshmi_Joshi.pdf",
+        "Bank_TEST_Lakshmi_Joshi.pdf",
+        "AIS_TEST_Lakshmi_Joshi.pdf"
+      ]
+    },
+    {
+      "client_id": "client_13",
+      "name": "TEST Manav Desai",
+      "pan": "TESTP0013X",
+      "planted_mismatches": [
+        "savings_interest"
+      ],
+      "truth": "client_13/truth.json",
+      "files": [
+        "Form16_TEST_Manav_Desai.pdf",
+        "Bank_TEST_Manav_Desai.pdf",
+        "AIS_TEST_Manav_Desai.pdf"
+      ]
+    },
+    {
+      "client_id": "client_14",
+      "name": "TEST Nisha Rao",
+      "pan": "TESTP0014X",
+      "planted_mismatches": [],
+      "truth": "client_14/truth.json",
+      "files": [
+        "Form16_TEST_Nisha_Rao.pdf",
+        "Bank_TEST_Nisha_Rao.pdf",
+        "AIS_TEST_Nisha_Rao.pdf"
+      ]
+    },
+    {
+      "client_id": "client_15",
+      "name": "TEST Om Menon",
+      "pan": "TESTP0015X",
+      "planted_mismatches": [],
+      "truth": "client_15/truth.json",
+      "files": [
+        "Form16_TEST_Om_Menon.pdf",
+        "Bank_TEST_Om_Menon.pdf",
+        "AIS_TEST_Om_Menon.pdf"
+      ]
+    },
+    {
+      "client_id": "client_16",
+      "name": "TEST Priya Chopra",
+      "pan": "TESTP0016X",
+      "planted_mismatches": [],
+      "truth": "client_16/truth.json",
+      "files": [
+        "Form16_TEST_Priya_Chopra.pdf",
+        "Bank_TEST_Priya_Chopra.pdf",
+        "AIS_TEST_Priya_Chopra.pdf"
+      ]
+    },
+    {
+      "client_id": "client_17",
+      "name": "TEST Qadir Bhatt",
+      "pan": "TESTP0017X",
+      "planted_mismatches": [
+        "fd_interest"
+      ],
+      "truth": "client_17/truth.json",
+      "files": [
+        "Form16_TEST_Qadir_Bhatt.pdf",
+        "Bank_TEST_Qadir_Bhatt.pdf",
+        "AIS_TEST_Qadir_Bhatt.pdf"
+      ]
+    },
+    {
+      "client_id": "client_18",
+      "name": "TEST Rohini Dutta",
+      "pan": "TESTP0018X",
+      "planted_mismatches": [],
+      "truth": "client_18/truth.json",
+      "files": [
+        "Form16_TEST_Rohini_Dutta.pdf",
+        "Bank_TEST_Rohini_Dutta.pdf",
+        "AIS_TEST_Rohini_Dutta.pdf"
+      ]
+    },
+    {
+      "client_id": "client_19",
+      "name": "TEST Suraj Pillai",
+      "pan": "TESTP0019X",
+      "planted_mismatches": [],
+      "truth": "client_19/truth.json",
+      "files": [
+        "Form16_TEST_Suraj_Pillai.pdf",
+        "Bank_TEST_Suraj_Pillai.pdf",
+        "AIS_TEST_Suraj_Pillai.pdf"
+      ]
+    },
+    {
+      "client_id": "client_20",
+      "name": "TEST Tanvi Shah",
+      "pan": "TESTP0020X",
+      "planted_mismatches": [],
+      "truth": "client_20/truth.json",
+      "files": [
+        "Form16_TEST_Tanvi_Shah.pdf",
+        "Bank_TEST_Tanvi_Shah.pdf",
+        "AIS_TEST_Tanvi_Shah.pdf"
+      ]
+    }
+  ]
+}

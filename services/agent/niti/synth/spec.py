@@ -8,6 +8,7 @@ client (index 1, TEST Alpha Sharma) is stable across every seed.
 
 from __future__ import annotations
 
+import hashlib
 import random
 from collections.abc import Sequence
 from datetime import date
@@ -175,6 +176,12 @@ def build_client(index: int, seed: int) -> GroundTruth:
     )
 
 
+def _masked_account(holder: str) -> str:
+    # Never hash() — string hashing is randomized per process (PYTHONHASHSEED).
+    digest = hashlib.sha1(holder.encode()).hexdigest()
+    return f"XXXXX{8000 + (int(digest[:4], 16) % 999):04d}"
+
+
 def _build_bank(
     rng: random.Random, holder: str, gross_salary: int, savings_interest: int, shortfall: int
 ) -> BankStatementData:
@@ -206,7 +213,7 @@ def _build_bank(
     return BankStatementData(
         bank_name="TEST Cooperative Bank",
         account_holder=holder,
-        account_number_masked=f"XXXXX{8000 + (hash(holder) % 999):04d}",
+        account_number_masked=_masked_account(holder),
         period_from=date(2025, 4, 1),
         period_to=date(2026, 3, 31),
         opening_balance=opening,

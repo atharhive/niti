@@ -1,0 +1,299 @@
+{
+  "client": {
+    "client_id": "client_19",
+    "name": "TEST Suraj Pillai",
+    "pan": "TESTP0019X",
+    "phone": "+91-90000-00019",
+    "email": "suraj.pillai@example.test"
+  },
+  "form16": {
+    "employer_name": "TEST Analytics LLP",
+    "employer_pan": "TESTC3456C",
+    "employer_tan": "TEST78901C",
+    "employee_name": "TEST Suraj Pillai",
+    "employee_pan": "TESTP0019X",
+    "financial_year": "2025-26",
+    "gross_salary": 1529000,
+    "allowances_exempt": 260000,
+    "perquisites": 15000,
+    "income_from_other_sources": 12400,
+    "deductions": {
+      "section_80c": 1330000,
+      "section_80ccd1b": 0,
+      "section_80d": 0,
+      "section_80tta": 0
+    },
+    "tds_deposited": 45500
+  },
+  "bank": {
+    "bank_name": "TEST Cooperative Bank",
+    "account_holder": "TEST Suraj Pillai",
+    "account_number_masked": "XXXXX8143",
+    "period_from": "2025-04-01",
+    "period_to": "2026-03-31",
+    "opening_balance": 1865000,
+    "transactions": [
+      {
+        "date": "2025-04-05",
+        "narration": "RENT AUTO DEBIT",
+        "ref": "TXN001",
+        "debit": 22000,
+        "credit": 0,
+        "balance": 1843000
+      },
+      {
+        "date": "2025-04-10",
+        "narration": "SALARY CREDIT 04/2025",
+        "ref": "TXN002",
+        "debit": 0,
+        "credit": 127417,
+        "balance": 1970417
+      },
+      {
+        "date": "2025-05-05",
+        "narration": "RENT AUTO DEBIT",
+        "ref": "TXN003",
+        "debit": 22000,
+        "credit": 0,
+        "balance": 1948417
+      },
+      {
+        "date": "2025-05-10",
+        "narration": "SALARY CREDIT 05/2025",
+        "ref": "TXN004",
+        "debit": 0,
+        "credit": 127417,
+        "balance": 2075834
+      },
+      {
+        "date": "2025-06-05",
+        "narration": "RENT AUTO DEBIT",
+        "ref": "TXN005",
+        "debit": 22000,
+        "credit": 0,
+        "balance": 2053834
+      },
+      {
+        "date": "2025-06-10",
+        "narration": "SALARY CREDIT 06/2025",
+        "ref": "TXN006",
+        "debit": 0,
+        "credit": 127417,
+        "balance": 2181251
+      },
+      {
+        "date": "2025-06-30",
+        "narration": "INT.CREDIT SB-INTEREST",
+        "ref": "TXN007",
+        "debit": 0,
+        "credit": 3100,
+        "balance": 2184351
+      },
+      {
+        "date": "2025-07-05",
+        "narration": "RENT AUTO DEBIT",
+        "ref": "TXN008",
+        "debit": 22000,
+        "credit": 0,
+        "balance": 2162351
+      },
+      {
+        "date": "2025-07-10",
+        "narration": "SALARY CREDIT 07/2025",
+        "ref": "TXN009",
+        "debit": 0,
+        "credit": 127417,
+        "balance": 2289768
+      },
+      {
+        "date": "2025-08-05",
+        "narration": "RENT AUTO DEBIT",
+        "ref": "TXN010",
+        "debit": 22000,
+        "credit": 0,
+        "balance": 2267768
+      },
+      {
+        "date": "2025-08-10",
+        "narration": "SALARY CREDIT 08/2025",
+        "ref": "TXN011",
+        "debit": 0,
+        "credit": 127417,
+        "balance": 2395185
+      },
+      {
+        "date": "2025-09-05",
+        "narration": "RENT AUTO DEBIT",
+        "ref": "TXN012",
+        "debit": 22000,
+        "credit": 0,
+        "balance": 2373185
+      },
+      {
+        "date": "2025-09-10",
+        "narration": "SALARY CREDIT 09/2025",
+        "ref": "TXN013",
+        "debit": 0,
+        "credit": 127417,
+        "balance": 2500602
+      },
+      {
+        "date": "2025-09-30",
+        "narration": "INT.CREDIT SB-INTEREST",
+        "ref": "TXN014",
+        "debit": 0,
+        "credit": 3100,
+        "balance": 2503702
+      },
+      {
+        "date": "2025-10-05",
+        "narration": "RENT AUTO DEBIT",
+        "ref": "TXN015",
+        "debit": 22000,
+        "credit": 0,
+        "balance": 2481702
+      },
+      {
+        "date": "2025-10-10",
+        "narration": "SALARY CREDIT 10/2025",
+        "ref": "TXN016",
+        "debit": 0,
+        "credit": 127417,
+        "balance": 2609119
+      },
+      {
+        "date": "2025-11-05",
+        "narration": "RENT AUTO DEBIT",
+        "ref": "TXN017",
+        "debit": 22000,
+        "credit": 0,
+        "balance": 2587119
+      },
+      {
+        "date": "2025-11-10",
+        "narration": "SALARY CREDIT 11/2025",
+        "ref": "TXN018",
+        "debit": 0,
+        "credit": 127417,
+        "balance": 2714536
+      },
+      {
+        "date": "2025-12-05",
+        "narration": "RENT AUTO DEBIT",
+        "ref": "TXN019",
+        "debit": 22000,
+        "credit": 0,
+        "balance": 2692536
+      },
+      {
+        "date": "2025-12-10",
+        "narration": "SALARY CREDIT 12/2025",
+        "ref": "TXN020",
+        "debit": 0,
+        "credit": 127417,
+        "balance": 2819953
+      },
+      {
+        "date": "2025-12-31",
+        "narration": "INT.CREDIT SB-INTEREST",
+        "ref": "TXN021",
+        "debit": 0,
+        "credit": 3100,
+        "balance": 2823053
+      },
+      {
+        "date": "2026-01-05",
+        "narration": "RENT AUTO DEBIT",
+        "ref": "TXN022",
+        "debit": 22000,
+        "credit": 0,
+        "balance": 2801053
+      },
+      {
+        "date": "2026-01-10",
+        "narration": "SALARY CREDIT 01/2026",
+        "ref": "TXN023",
+        "debit": 0,
+        "credit": 127417,
+        "balance": 2928470
+      },
+      {
+        "date": "2026-02-05",
+        "narration": "RENT AUTO DEBIT",
+        "ref": "TXN024",
+        "debit": 22000,
+        "credit": 0,
+        "balance": 2906470
+      },
+      {
+        "date": "2026-02-10",
+        "narration": "SALARY CREDIT 02/2026",
+        "ref": "TXN025",
+        "debit": 0,
+        "credit": 127417,
+        "balance": 3033887
+      },
+      {
+        "date": "2026-03-05",
+        "narration": "RENT AUTO DEBIT",
+        "ref": "TXN026",
+        "debit": 22000,
+        "credit": 0,
+        "balance": 3011887
+      },
+      {
+        "date": "2026-03-10",
+        "narration": "SALARY CREDIT 03/2026",
+        "ref": "TXN027",
+        "debit": 0,
+        "credit": 127417,
+        "balance": 3139304
+      },
+      {
+        "date": "2026-03-31",
+        "narration": "INT.CREDIT SB-INTEREST",
+        "ref": "TXN028",
+        "debit": 0,
+        "credit": 3100,
+        "balance": 3142404
+      }
+    ]
+  },
+  "ais": {
+    "pan": "TESTP0019X",
+    "name": "TEST Suraj Pillai",
+    "financial_year": "2025-26",
+    "salary_income": 1529000,
+    "savings_interest": 12400,
+    "fd_interest": 0,
+    "dividends": 0,
+    "tds_totals": 45500
+  },
+  "planted_mismatches": [],
+  "emails": [
+    {
+      "from_addr": "accounts@analytics.example",
+      "subject": "Form 16 - FY 2025-26",
+      "body": "Dear Suraj, please find attached your Form 16 for FY 2025-26.",
+      "attachment_names": [
+        "Form16_TEST_Suraj_Pillai.pdf"
+      ]
+    },
+    {
+      "from_addr": "statements@cooperative.example",
+      "subject": "Account statement FY 2025-26",
+      "body": "Dear Suraj, your account statement is attached.",
+      "attachment_names": [
+        "Bank_TEST_Suraj_Pillai.pdf"
+      ]
+    },
+    {
+      "from_addr": "ais@incometax.example",
+      "subject": "AIS download - FY 2025-26",
+      "body": "Your Annual Information Statement for FY 2025-26 is attached.",
+      "attachment_names": [
+        "AIS_TEST_Suraj_Pillai.pdf"
+      ]
+    }
+  ]
+}
