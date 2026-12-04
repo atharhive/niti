@@ -166,7 +166,10 @@ async def run_flow(deps: VisionDeps, flow: ScriptedFlow, *, approved: bool) -> V
             after = await deps.screen.capture()
             deps.audit.append(
                 f"vision.{action.action}",
-                f"before={before.sha256[:12]} after={after.sha256[:12]} target={action.target_description}",
+                (
+                    f"before={before.sha256[:12]} after={after.sha256[:12]} "
+                    f"target={action.target_description}"
+                ),
             )
 
             if checkpoint is not None and checkpoint.check(after):

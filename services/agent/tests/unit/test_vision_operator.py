@@ -63,8 +63,14 @@ class FakeCheckpoint:
         return outcome
 
 
-CLICK = '{"action":"click","target_description":"Create Ledger button","x":512,"y":300,"reason":"open the ledger form"}'
-TYPE = '{"action":"type","target_description":"Name field","x":400,"y":200,"text":"Sharma","reason":"enter the ledger name"}'
+CLICK = (
+    '{"action":"click","target_description":"Create Ledger button",'
+    '"x":512,"y":300,"reason":"open the ledger form"}'
+)
+TYPE = (
+    '{"action":"type","target_description":"Name field",'
+    '"x":400,"y":200,"text":"Sharma","reason":"enter the ledger name"}'
+)'
 DONE = '{"action":"done","target_description":"ledger saved","reason":"entry complete"}'
 
 
