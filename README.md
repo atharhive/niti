@@ -12,8 +12,26 @@
 
 ## Status
 
-Under active development for the hackathon (submissions close **6 Dec 2026**).
-Build order and progress live in `docs/` — see `docs/ARCHITECTURE.md` and the ADRs in `docs/decisions/`.
+Built for the hackathon (submissions close **6 Dec 2026**). Current state:
+
+- **Python sidecar** (`services/agent`): 266 tests green, mypy `--strict` clean,
+  93% coverage. Deterministic parsers, reconciliation, FY2025-26 regime
+  comparison, Excel computation builder, agent loop (plan -> act -> observe ->
+  reflect) with retries/repair/budget/approvals, policy engine, hash-chained
+  audit log, offline outbox, voice routing, and the vision operator (runs on
+  fakes anywhere; real adapters on the laptop).
+- **Desktop UI** (`apps/desktop`): React + TS + Tailwind, 13 vitest tests,
+  live feed over WebSocket, approval queue, clients, audit viewer with
+  "Verify integrity", status bar with the offline badge.
+- **Evidence** (`eval/report.md`): 20 synthetic clients, 5/5 planted
+  mismatches caught, 100% parser fields exact, ~0.2 s per client on the
+  deterministic pipeline vs ~45 min manually.
+- **Docs**: `docs/ARCHITECTURE.md`, six reverse-engineering notes
+  (`docs/research/`), six ADRs (`docs/decisions/`), and the laptop runbook
+  `docs/DEMO.md` (rehearsal gate: 9/10 vision runs before the stage).
+
+Laptop-only steps (Ollama models, Tauri build, real Tally rehearsal) are in
+`docs/DEMO.md` — they are never run on CI or the dev VPS.
 
 ## Repository layout
 

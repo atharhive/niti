@@ -33,25 +33,40 @@ class FakeTTS:
 
 
 class PiperTTS:
-    """Real TTS via piper1-gpl — requires the [voice] extra (GPL, ADR-0002)."""
+    """Real TTS via the piper CLI (piper1-gpl, GPL-3.0 — ADR-0002, optional).
+
+    Uses the documented CLI contract (`piper --model VOICE --output_file F`)
+    so it works across piper builds; verified on the laptop per docs/DEMO.md.
+    """
 
     def __init__(self, voices_dir: Path | None = None) -> None:
-        self.voices_dir = voices_dir
+        self.voices_dir = voices_dir or Path.home() / ".local" / "share" / "piper-voices"
 
     async def speak(self, text: str, language: VoiceLanguage) -> Path:
-        try:
-            import piper  # type: ignore[import-not-found]
-        except ImportError as err:
-            raise ImportError(
-                "piper is not installed; it is GPL-3.0 and optional — install the "
-                "voice extras on the laptop with: pip install -e '.[voice]'"
-            ) from err
         import asyncio
+        import shutil
         import tempfile
 
+        if shutil.which("piper") is None:
+            raise ImportError(
+                "piper CLI not found; it is GPL-3.0 and optional — install the "
+                "voice extras on the laptop with: pip install -e '.[voice]'"
+            )
         voice = _VOICES[language]
+        model = self.voices_dir / f"{voice}.onnx"
+        if not model.exists():
+            raise FileNotFoundError(
+                f"voice {voice} missing; download it from rhasspy/piper-voices "
+                f"into {self.voices_dir}"
+            )
         out_path = Path(tempfile.mkstemp(suffix=".wav")[1])
-        await asyncio.to_thread(
-            lambda: piper.run_piper(voice_name=voice, text=text, output_file=str(out_path))
+        process = await asyncio.create_subprocess_exec(
+            "piper",
+            "--model",
+            str(model),
+            "--output_file",
+            str(out_path),
+            stdin=asyncio.subprocess.PIPE,
         )
+        await process.communicate(text.encode())
         return out_path
