@@ -9,28 +9,28 @@
         "savings_interest"
       ],
       "parsers_exact": true,
-      "seconds": 0.26578533509746194
+      "seconds": 0.2001062179915607
     },
     {
       "client_id": "client_02",
       "planted_fields": [],
       "detected_fields": [],
       "parsers_exact": true,
-      "seconds": 0.20872469013556838
+      "seconds": 0.19093698170036077
     },
     {
       "client_id": "client_03",
       "planted_fields": [],
       "detected_fields": [],
       "parsers_exact": true,
-      "seconds": 0.20242686802521348
+      "seconds": 0.19336076639592648
     },
     {
       "client_id": "client_04",
       "planted_fields": [],
       "detected_fields": [],
       "parsers_exact": true,
-      "seconds": 0.19979992229491472
+      "seconds": 0.20196455297991633
     },
     {
       "client_id": "client_05",
@@ -41,28 +41,28 @@
         "tds_totals"
       ],
       "parsers_exact": true,
-      "seconds": 0.20022845501080155
+      "seconds": 0.1980091300792992
     },
     {
       "client_id": "client_06",
       "planted_fields": [],
       "detected_fields": [],
       "parsers_exact": true,
-      "seconds": 0.204426440410316
+      "seconds": 0.19943367410451174
     },
     {
       "client_id": "client_07",
       "planted_fields": [],
       "detected_fields": [],
       "parsers_exact": true,
-      "seconds": 0.2544934139586985
+      "seconds": 0.27960756700485945
     },
     {
       "client_id": "client_08",
       "planted_fields": [],
       "detected_fields": [],
       "parsers_exact": true,
-      "seconds": 0.1953054373152554
+      "seconds": 0.19246200192719698
     },
     {
       "client_id": "client_09",
@@ -73,28 +73,28 @@
         "salary_income"
       ],
       "parsers_exact": true,
-      "seconds": 0.20188548136502504
+      "seconds": 0.1942965593189001
     },
     {
       "client_id": "client_10",
       "planted_fields": [],
       "detected_fields": [],
       "parsers_exact": true,
-      "seconds": 0.20712119387462735
+      "seconds": 0.21499591786414385
     },
     {
       "client_id": "client_11",
       "planted_fields": [],
       "detected_fields": [],
       "parsers_exact": true,
-      "seconds": 0.2101171836256981
+      "seconds": 0.19556406186893582
     },
     {
       "client_id": "client_12",
       "planted_fields": [],
       "detected_fields": [],
       "parsers_exact": true,
-      "seconds": 0.20183926774188876
+      "seconds": 0.19500054698437452
     },
     {
       "client_id": "client_13",
@@ -105,28 +105,28 @@
         "savings_interest"
       ],
       "parsers_exact": true,
-      "seconds": 0.20074808411300182
+      "seconds": 0.20243497099727392
     },
     {
       "client_id": "client_14",
       "planted_fields": [],
       "detected_fields": [],
       "parsers_exact": true,
-      "seconds": 0.19182619079947472
+      "seconds": 0.198991562705487
     },
     {
       "client_id": "client_15",
       "planted_fields": [],
       "detected_fields": [],
       "parsers_exact": true,
-      "seconds": 0.20575536508113146
+      "seconds": 0.2225616709329188
     },
     {
       "client_id": "client_16",
       "planted_fields": [],
       "detected_fields": [],
       "parsers_exact": true,
-      "seconds": 0.34221601439639926
+      "seconds": 0.29010593611747026
     },
     {
       "client_id": "client_17",
@@ -137,28 +137,28 @@
         "fd_interest"
       ],
       "parsers_exact": true,
-      "seconds": 0.19806343782693148
+      "seconds": 0.1946413228288293
     },
     {
       "client_id": "client_18",
       "planted_fields": [],
       "detected_fields": [],
       "parsers_exact": true,
-      "seconds": 0.19772374909371138
+      "seconds": 0.19303170824423432
     },
     {
       "client_id": "client_19",
       "planted_fields": [],
       "detected_fields": [],
       "parsers_exact": true,
-      "seconds": 0.18954177014529705
+      "seconds": 0.19930226216092706
     },
     {
       "client_id": "client_20",
       "planted_fields": [],
       "detected_fields": [],
       "parsers_exact": true,
-      "seconds": 0.20612890226766467
+      "seconds": 0.21913800202310085
     }
   ]
 }
