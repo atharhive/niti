@@ -161,7 +161,10 @@ async def run_agent(
             messages.append(
                 {
                     "role": "user",
-                    "content": f"Policy forbids {call.name}. Never attempt it again; continue with allowed steps.",
+                    "content": (
+                        f"Policy forbids {call.name}. Never attempt it again; "
+                        "continue with allowed steps."
+                    ),
                 }
             )
             continue
@@ -186,7 +189,10 @@ async def run_agent(
                 messages.append(
                     {
                         "role": "user",
-                        "content": f"The CA rejected {call.name}. Do not retry it; continue with other steps.",
+                        "content": (
+                            f"The CA rejected {call.name}. Do not retry it; "
+                            "continue with other steps."
+                        ),
                     }
                 )
                 continue
@@ -229,6 +235,9 @@ async def run_agent(
     )
     return AgentOutcome(
         status="budget_exceeded",
-        summary=f"Stopped after {steps} steps — handed off to the CA. Here is what I tried: {plan.content[:300]}",
+        summary=(
+            f"Stopped after {steps} steps — handed off to the CA. "
+            f"Here is what I tried: {plan.content[:300]}"
+        ),
         steps_used=steps,
     )
