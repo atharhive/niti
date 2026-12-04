@@ -18,7 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from niti.audit.chain import AuditLog
 from niti.core.events import EventBus, StepEvent
-from niti.operators.actions import ActionParseError, parse_action, scale_point
+from niti.operators.actions import ActionParseError, VisionAction, parse_action, scale_point
 from niti.operators.driver import FakeDriver, KillSwitch, Screen, ScreenSource
 
 
