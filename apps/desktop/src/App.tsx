@@ -22,6 +22,25 @@ export default function App() {
   const [tab, setTab] = useState<Tab>("feed");
   const [busy, setBusy] = useState(false);
 
+  const [notice, setNotice] = useState("");
+  const [workbook, setWorkbook] = useState(false);
+  async function runSample() {
+    setBusy(true);
+    setTab("feed");
+    setEvents([]);
+    setNotice("");
+    setWorkbook(false);
+    try {
+      setEvents(await api.sample());
+      setWorkbook(true);
+      await refreshSidecars();
+    } catch {
+      setNotice("Sample run failed. Check the backend terminal and close any open copy of the workbook.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const refreshSidecars = useCallback(async () => {
     try {
       setStatus(await api.status());
@@ -48,6 +67,8 @@ export default function App() {
     async (instruction: string) => {
       setBusy(true);
       setEvents([]);
+      setNotice("");
+      setWorkbook(false);
       setTab("feed");
       try {
         const { job_id } = await api.command(instruction, "client_01");
@@ -59,6 +80,7 @@ export default function App() {
         });
         setTimeout(stop, 10 * 60 * 1000);
       } catch {
+        setNotice("Could not start the job. Check the backend terminal.");
         setBusy(false);
       }
     },
@@ -100,9 +122,16 @@ export default function App() {
       </header>
 
       <main className="flex flex-1 flex-col gap-4 overflow-hidden p-4">
+        <div className="flex items-center gap-4">
+          <button className="rounded bg-sky-700 px-4 py-2" disabled={busy} onClick={() => void runSample()}>
+            Run Sharma sample (no model)
+          </button>
+          {workbook && <a className="underline" href="http://127.0.0.1:8642/sample-workbook">Download draft workbook</a>}
+        </div>
+        {notice && <p role="alert">{notice}</p>}
         <CommandBar onSubmit={(instruction) => void startJob(instruction)} busy={busy} />
         {recommendation ? (
-          <Onboarding data={recommendation} onInstall={() => void fetch("http://127.0.0.1:8642/models/recommend")} />
+          <Onboarding data={recommendation} onInstall={() => setNotice("For live commands, install Ollama and run: ollama pull qwen3:4b")} />
         ) : null}
         {tab === "feed" ? <Feed events={events} /> : null}
         {tab === "approvals" ? <Approvals items={approvals} onResolve={(id, d) => void resolveApproval(id, d)} /> : null}

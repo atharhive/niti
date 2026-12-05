@@ -69,6 +69,7 @@ async function post<T>(path: string, body: unknown): Promise<T> {
 }
 
 export const api = {
+  sample: () => post<StepEvent[]>("/sample-run", {}),
   health: () => get<{ status: string }>("/health"),
   status: () => get<StatusInfo>("/status"),
   recommendation: () => get<Recommendation>("/models/recommend"),

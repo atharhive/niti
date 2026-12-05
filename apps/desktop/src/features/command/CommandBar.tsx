@@ -28,7 +28,8 @@ export function CommandBar({
       />
       <button
         type="button"
-        title="Push to talk (voice extras on the laptop)"
+        disabled
+        title="Voice input is not connected in this build"
         className="rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-400"
       >
         MIC

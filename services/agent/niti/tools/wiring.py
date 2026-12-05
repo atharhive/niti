@@ -66,7 +66,20 @@ class Services:
         )
 
     def client_dir(self, client_id: str) -> Path:
-        return self.samples_dir / client_id
+        folder = (self.samples_dir / client_id).resolve()
+        if (
+            folder.parent != self.samples_dir.resolve()
+            or folder.name != client_id
+            or not folder.is_dir()
+        ):
+            raise ValueError("Unknown sample client")
+        return folder
+
+    def sample_pdf(self, value: str) -> Path:
+        path = Path(value).resolve(strict=True)
+        if not path.is_relative_to(self.samples_dir.resolve()) or path.suffix.lower() != ".pdf":
+            raise ValueError("Select a PDF in the sample office")
+        return path
 
     def mailbox(self, client_id: str) -> MaildirBackend:
         return MaildirBackend(self.client_dir(client_id) / "mail")
@@ -112,27 +125,27 @@ def build_default_registry(services: Services) -> ToolRegistry:
         return backend.read(str(args["message_id"])).model_dump()
 
     def pdf_extract(args: dict[str, Any]) -> Any:
-        return {"text": extract_text(Path(str(args["path"])))}
+        return {"text": extract_text(services.sample_pdf(str(args["path"])))}
 
     def parse_form16(args: dict[str, Any]) -> Any:
-        return parse_form16_pdf(Path(str(args["path"]))).model_dump()
+        return parse_form16_pdf(services.sample_pdf(str(args["path"]))).model_dump()
 
     def parse_ais(args: dict[str, Any]) -> Any:
-        return parse_ais_pdf(Path(str(args["path"]))).model_dump()
+        return parse_ais_pdf(services.sample_pdf(str(args["path"]))).model_dump()
 
     def parse_bank(args: dict[str, Any]) -> Any:
-        return parse_bank_pdf(Path(str(args["path"]))).model_dump()
+        return parse_bank_pdf(services.sample_pdf(str(args["path"]))).model_dump()
 
     def tax_reconcile(args: dict[str, Any]) -> Any:
-        form16 = parse_form16_pdf(Path(str(args["form16_path"])))
-        ais = parse_ais_pdf(Path(str(args["ais_path"])))
-        bank = parse_bank_pdf(Path(str(args["bank_path"])))
+        form16 = parse_form16_pdf(services.sample_pdf(str(args["form16_path"])))
+        ais = parse_ais_pdf(services.sample_pdf(str(args["ais_path"])))
+        bank = parse_bank_pdf(services.sample_pdf(str(args["bank_path"])))
         return [
             {**m.model_dump(), "difference": m.difference} for m in reconcile(form16, ais, bank)
         ]
 
     def tax_compute(args: dict[str, Any]) -> Any:
-        form16 = parse_form16_pdf(Path(str(args["form16_path"])))
+        form16 = parse_form16_pdf(services.sample_pdf(str(args["form16_path"])))
         rules = _load_rules(services.rules_path)
         comp = compute_tax(
             TaxInputs(

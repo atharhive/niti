@@ -19,7 +19,7 @@ export function Onboarding({
       <p className="mt-1 text-sm text-slate-200">
         {hardware.gpu_model ?? "CPU only"} ·{" "}
         {hardware.vram_gb ? `${hardware.vram_gb} GB VRAM · ` : ""}
-        {hardware.total_ram_gb} GB RAM
+        {hardware.total_ram_gb ? hardware.total_ram_gb + " GB RAM" : "RAM unavailable"}
       </p>
       <p className="mt-3 text-xs uppercase tracking-wider text-slate-500">Recommended</p>
       <p className="mt-1 text-sm text-slate-200">

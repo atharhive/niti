@@ -68,7 +68,7 @@ def _default_progress(_event: PullProgress) -> None:
 
 class OllamaClient:
     def __init__(self, base_url: str, timeout: float = 180.0) -> None:
-        self._client = httpx.AsyncClient(base_url=base_url, timeout=timeout)
+        self._client = httpx.AsyncClient(base_url=base_url, timeout=timeout, trust_env=False)
 
     async def __aenter__(self) -> OllamaClient:
         return self
@@ -138,10 +138,11 @@ class OllamaClient:
             "model": model,
             "messages": messages,
             "think": think,
+            "stream": False,
             "keep_alive": f"{keep_alive_minutes}m",
         }
         if tools:
-            payload["tools"] = [t.model_dump() for t in tools]
+            payload["tools"] = [{"type": "function", "function": t.model_dump()} for t in tools]
         if images:
             payload.setdefault("messages", [])[-1]["images"] = images
 

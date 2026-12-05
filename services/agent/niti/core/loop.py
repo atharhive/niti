@@ -118,7 +118,8 @@ async def run_agent(
     messages.append({"role": "assistant", "content": plan.content})
     messages.append({"role": "user", "content": "Begin. One tool call per turn."})
 
-    specs = deps.registry.specs_for(allowed_tools or deps.registry.names())
+    available = deps.registry.names() if allowed_tools is None else allowed_tools
+    specs = deps.registry.specs_for(available)
     steps = 0
 
     while steps < deps.step_budget:
@@ -144,6 +145,8 @@ async def run_agent(
         await _emit(deps.bus, "tool_call", steps, call.name, json.dumps(call.arguments)[:400])
 
         try:
+            if call.name not in available:
+                raise KeyError(call.name)
             tool = deps.registry.get(call.name)
         except KeyError:
             messages.append({"role": "assistant", "content": f"(called unknown tool {call.name})"})

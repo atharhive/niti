@@ -7,14 +7,20 @@ local; the only outbound path is the outbox flush.
 from __future__ import annotations
 
 import asyncio
+import logging
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, Request, Response, WebSocket, WebSocketDisconnect
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict
+from starlette.middleware.base import RequestResponseEndpoint
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from niti.approvals.policy import Policy
 from niti.approvals.queue import AsyncApprovalGate
@@ -74,6 +80,26 @@ class AppContext:
 
 def create_app(ctx: AppContext) -> FastAPI:
     app = FastAPI(title="Niti sidecar", version="0.1.0")
+    origins = [
+        "http://127.0.0.1:8642",
+        "http://localhost:8642",
+        "http://127.0.0.1:1420",
+        "http://localhost:1420",
+    ]
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=origins,
+        allow_methods=["GET", "POST"],
+        allow_headers=["Content-Type"],
+    )
+
+    @app.middleware("http")
+    async def check_origin(request: Request, call_next: RequestResponseEndpoint) -> Response:
+        origin = request.headers.get("origin")
+        if origin is not None and origin not in origins:
+            return JSONResponse({"detail": "Untrusted browser origin"}, status_code=403)
+        return await call_next(request)
+
     jobs: dict[str, JobRecord] = {}
 
     async def _run_job(job_id: str, instruction: str, client_id: str | None) -> None:
@@ -93,12 +119,24 @@ def create_app(ctx: AppContext) -> FastAPI:
             approval=ctx.gate.wait_for,
             model_name=ctx.model_name,
         )
-        skills = select_skills(instruction, load_skills(SKILLS_DIR))
-        known = ctx.registry.names()
-        allowed = sorted({t for s in skills for t in s.allowed_tools if t in known}) or known
-        outcome = await run_agent(
-            instruction, deps, client_id=client_id, skills=skills, allowed_tools=allowed
-        )
+        try:
+            if client_id and client_id in {
+                p.name for p in ctx.services.samples_dir.glob("client_*")
+            }:
+                folder = ctx.services.client_dir(client_id)
+                paths = sorted(p.name for p in folder.glob("*.pdf"))
+                instruction += f"\nSample client: {client_id}. Folder: {folder}. PDFs: {paths}"
+            skills = select_skills(instruction, load_skills(SKILLS_DIR))
+            known = ctx.registry.names()
+            allowed = sorted({t for s in skills for t in s.allowed_tools if t in known}) or known
+            outcome = await run_agent(
+                instruction, deps, client_id=client_id, skills=skills, allowed_tools=allowed
+            )
+        except Exception:
+            logging.getLogger(__name__).exception("Job failed")
+            message = "Job interrupted. Check the terminal and confirm Ollama has qwen3:4b."
+            await buffer(StepEvent(kind="error", step=0, title="Job interrupted", detail=message))
+            outcome = AgentOutcome(status="handoff", summary=message, steps_used=0)
         record.status = outcome.status
         record.outcome = outcome
 
@@ -166,8 +204,8 @@ def create_app(ctx: AppContext) -> FastAPI:
 
     @app.get("/models/recommend")
     async def models_recommend() -> dict[str, Any]:
-        choice: ModelChoice = recommend_model(ctx.hardware(), ctx.catalog)
-        hw = ctx.hardware()
+        hw = await asyncio.to_thread(ctx.hardware)
+        choice: ModelChoice = recommend_model(hw, ctx.catalog)
         return {
             "hardware": hw.model_dump(),
             "recommendation": choice.model_dump(),
@@ -186,11 +224,17 @@ def create_app(ctx: AppContext) -> FastAPI:
     @app.websocket("/ws")
     async def event_stream(websocket: WebSocket) -> None:
         """Stream one job's events live; client sends {"job_id": ...} first."""
+        if websocket.headers.get("origin") not in [None, *origins]:
+            await websocket.close(code=1008)
+            return
         await websocket.accept()
         await websocket.send_json({"kind": "hello"})
         try:
             request = await websocket.receive_json()
             job_id = str(request.get("job_id", ""))
+            if job_id not in jobs:
+                await websocket.close(code=1008)
+                return
             index = 0
             while True:
                 record = jobs.get(job_id)
@@ -239,14 +283,70 @@ def build_default_app() -> FastAPI:
             config_dir() / "models.yaml"
         ),
     )
-    return create_app(ctx)
+    app = create_app(ctx)
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
+
+    @app.post("/sample-run")
+    async def sample_run() -> list[StepEvent]:
+        client_id = "client_01"
+        folder = services.client_dir(client_id)
+        paths = {
+            key: str(next(folder.glob(pattern)))
+            for key, pattern in [
+                ("ais_path", "AIS_*.pdf"),
+                ("form16_path", "Form16_*.pdf"),
+                ("bank_path", "Bank_*.pdf"),
+            ]
+        }
+
+        def run(name: str, args: dict[str, Any]) -> Any:
+            result = ctx.registry.run(name, args)
+            if not result.ok:
+                raise HTTPException(500, "Sample step failed: " + name)
+            return result.data
+
+        mismatches = run("tax.reconcile", paths)
+        workbook = run("excel.build_computation", {"client_id": client_id})
+        fields = [row["field"] for row in mismatches]
+        run(
+            "tracker.update",
+            {"client_id": client_id, "status": "Draft for CA review", "pending_items": fields},
+        )
+        return [
+            StepEvent(
+                kind="tool_result",
+                step=1,
+                title=row["field"],
+                detail=f"Difference: ₹{row['difference']:,}. {row['likely_reason']}",
+            )
+            for row in mismatches
+        ] + [
+            StepEvent(
+                kind="job_done",
+                step=2,
+                title="Draft workbook ready",
+                detail=Path(workbook["workbook_path"]).name,
+            )
+        ]
+
+    @app.get("/sample-workbook")
+    async def sample_workbook() -> FileResponse:
+        path = services.excel_out_dir / "client_01_computation.xlsx"
+        if not path.is_file():
+            raise HTTPException(404, "Run the sample first")
+        return FileResponse(path, filename=path.name)
+
+    dist = root / "apps" / "desktop" / "dist"
+    if dist.is_dir():
+        app.mount("/", StaticFiles(directory=dist, html=True), name="desktop")
+    return app
 
 
 async def _real_connectivity() -> bool:
     import socket
 
     try:
-        with socket.create_connection(("1.1.1.1", 53), timeout=1.5):
+        with await asyncio.to_thread(socket.create_connection, ("1.1.1.1", 53), 1.5):
             return True
     except OSError:
         return False
