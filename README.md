@@ -25,7 +25,7 @@ CAs handle the most sensitive data there is: PAN, Form 16, bank statements, AIS,
 **Niti runs entirely on the CA's own laptop.** One voice instruction, and it does the whole job: reads the mailbox, parses the documents, reconciles the sources, computes old vs new regime, builds the Excel computation, drafts the follow-up for approval, books the reminder, updates the tracker. And where no API exists, it **looks at the screen and drives TallyPrime itself**, like a human junior. Every risky action stops for the CA's approval, and every action lands in a tamper-proof audit log.
 
 > [!NOTE]
-> Hackathon build, submissions close 6 Dec 2026. The repo is private during the build and flips public at submission. Packaged installers appear under **Releases** via the tag pipeline (`.github/workflows/release.yml`).
+> All AI and all client data stay on `localhost` via Ollama; the only outbound traffic is email the CA explicitly approved. Packaged desktop installers land under **Releases** through the tag pipeline (`.github/workflows/release.yml`).
 
 ## How everything works
 
@@ -79,44 +79,6 @@ flowchart TB
     AUD --> AUDIT
 ```
 
-<details>
-<summary><strong>One job, end to end (the 3-minute demo as a sequence)</strong></summary>
-
-```mermaid
-sequenceDiagram
-    participant CA as CA (voice)
-    participant UI as Desktop app
-    participant AG as Agent loop
-    participant T as Tools
-    participant DB as SQLite
-    participant OL as Ollama
-    participant TY as TallyPrime
-
-    CA->>UI: "Sharma ji ka ITR ready karo" (Wi-Fi unplugged)
-    UI->>AG: POST /command
-    AG->>OL: plan with skills + client memory (think ON)
-    OL-->>AG: numbered plan, streamed to the feed
-    AG->>T: mail.search, parse.form16 / ais / bank
-    AG->>T: tax.reconcile, finds the 14,200 interest mismatch
-    AG->>T: tax.compute, old vs new regime
-    AG->>T: excel.build_computation, workbook opens with the mismatch in red
-    AG->>T: outbox.queue_email
-    AG-->>UI: approval_required (email preview)
-    CA->>UI: edits one word, taps Approve
-    UI->>AG: resolve(approve)
-    AG->>DB: draft waits (offline badge: 1 in outbox)
-    CA->>UI: "Ab Tally mein Sharma ka ledger bana do"
-    AG->>OL: swap to qwen2.5vl (VRAM juggle, text model evicted)
-    loop screenshot, one action, checkpoint
-        AG->>TY: click / type, audited with screenshot hashes
-    end
-    CA->>UI: plugs Wi-Fi back in
-    DB-->>SMTP: outbox flushes once, idempotent
-    UI->>CA: speaks the summary aloud (Piper, en-IN / hi-IN)
-```
-
-</details>
-
 > [!IMPORTANT]
 > **Safety invariants, enforced by tests, not vibes.**
 > - No email leaves without explicit approval; Niti never files anything (policy `forbidden`).
@@ -124,6 +86,32 @@ sequenceDiagram
 > - The audit log is a hash chain: editing, reordering, or truncating it makes "Verify integrity" fail.
 > - Vision mode has a hard kill switch (Esc x2), an action budget, and Esc-recovery on failed checkpoints.
 > - The LLM never does arithmetic; every rupee figure flows parser to deterministic compute.
+
+## What Niti can do
+
+- **Reads the mailbox and the documents.** Searches the local Maildir inbox, finds the client's mail, and parses Form 16, the bank statement, and the AIS PDFs into typed, validated models. The parsers are deterministic and round-trip tested against committed ground truth, so every rupee figure is exact or the parse fails loudly.
+- **Reconciles and computes, without model arithmetic.** Cross-checks salary, TDS, savings and FD interest across all three sources and flags each mismatch with the exact amounts and a likely reason. The old vs new regime comparison runs from a versioned rule file (FY2025-26) with slabs, rebate, marginal relief, surcharge, and cess, and every output is stamped **DRAFT FOR CA REVIEW**.
+- **Builds the deliverable.** A formatted Excel computation workbook with income heads, deductions, the regime comparison, and mismatches highlighted in red, opened on screen when ready. Follow-ups land in a local `.ics` calendar and the firm's client tracker updates in SQLite.
+- **Runs a real agent loop.** Plan, act, observe, reflect: one tool call per turn, skills injected only when relevant to the instruction, invalid tool calls repaired, failures retried with backoff, a hard step budget, and a clean hand-off with "here is what I tried" when stuck. Per-client memory persists across restarts.
+- **Listens and speaks.** Push-to-talk speech-to-text via faster-whisper (small, int8) handles English, Hindi, and Hinglish; the transcript is shown for confirmation before anything runs. When the job finishes, Piper speaks a short summary aloud in an Indian English or Hindi voice.
+- **Drives software that has no API.** Vision mode screenshots the screen, asks the local qwen2.5vl model for one strict JSON action at a time, validates it against the schema and the policy, executes it, and verifies known screens with template checkpoints. Retries, Esc recovery, and a hard kill switch (Esc x2) are built in; every action is audited with before/after screenshot hashes. TallyPrime today, any legacy desktop app tomorrow.
+- **Nothing risky without a human.** A config-driven policy engine classifies every action. Email, vision typing, and financial actions wait in the approval queue with a full preview (the email body, the figures, the planned clicks), and filing is forbidden outright. The audit log is hash-chained, so tampering with any entry, or even reordering or truncating the file, breaks "Verify integrity".
+- **Works offline, honestly.** Approved emails queue in the outbox and flush themselves when connectivity returns, idempotently, so nothing is ever sent twice. The status bar shows an offline badge and the outbox count at all times.
+- **Picks its own model.** On first launch Niti scans the hardware (CPU, RAM, GPU vendor, VRAM, Apple Silicon unified memory) and recommends the right local model tier, from a 1.7B lite mode up to 8B for best quality, with one-click pulls through Ollama's streaming API. Qwen3 thinking mode stays off for simple steps and on for planning and reconciliation.
+
+Put together, this is the whole afternoon of a junior CA compressed into one instruction, and because every number is deterministic and every risky action is gated, the CA stays in charge of everything that matters.
+
+<details>
+<summary><strong>Future scope</strong></summary>
+
+- **GST and TDS workflows**: GSTR-3B preparation, 26AS cross-checks, and TDS 194 deduplication, on the same reconciler and versioned-rule-file pattern the income-tax engine already uses.
+- **Real firm mailboxes**: IMAP and SMTP adapters for live mailboxes; the `MailBackend` and `SmtpSender` interfaces already exist, so the agent code does not change.
+- **Fine-tuned small models**: training compact models on CA-specific extraction and navigation tasks for higher one-shot reliability on modest hardware.
+- **Multi-seat firm deployments**: shared trackers, per-seat allowances, and approval routing across a firm.
+- **Free-form GUI driving**: checkpoint discovery instead of fixed templates, letting vision mode improvise through unfamiliar screens with the same approval and kill-switch guarantees.
+- **A skill pack format**: so firms can author their own workflows as SKILL.md packs without touching the core.
+
+</details>
 
 ## Download and install
 
@@ -141,7 +129,7 @@ cd apps/desktop && npm install && npm run dev
 
 The deterministic tools (parse, reconcile, compute, Excel, eval) work without any model installed; the agent loop needs Ollama. Perfect for evaluating the engineering on any machine, including a CI box.
 
-**2. The full laptop experience (the demo configuration)**
+**2. The full experience (voice, vision, Tally)**
 
 ```bash
 make install
@@ -167,32 +155,9 @@ Push a `v*` tag and `release.yml` builds installers on GitHub's runners (Linux, 
 | GPU | none required | qwen3:4b runs on CPU; VRAM just makes it faster |
 | Ollama | any recent | `qwen3:4b` text, `qwen2.5vl:3b` vision |
 
-## What the demo looks like
-
-Eleven beats, about three minutes, every feature built for this script:
-
-<details>
-<summary><strong>The full 11-step demo script</strong></summary>
-
-| # | The presenter | What the audience sees |
-|---|---|---|
-| 1 | Opens Niti | Hardware scan: "RTX 2050 · 4 GB VRAM · 16 GB RAM -> qwen3:4b + vision add-on" |
-| 2 | Unplugs the Wi-Fi | The badge flips to **Offline** |
-| 3 | Presses the mic: *"Sharma ji ka ITR ready karo"* | Transcript appears, the plan streams into the feed |
-| 4 | Watches | Three documents read, the **14,200 savings-interest mismatch** flagged |
-| 5 | Watches | The Excel computation opens, mismatch cell in red |
-| 6 | Watches | Email drafted to the approval queue, follow-up booked, tracker updated |
-| 7 | Edits one word, taps **Approve** | "Offline · 1 in outbox" |
-| 8 | Says *"Ab Tally mein Sharma ka ledger bana do"* | **The wow:** vision mode, the cursor drives TallyPrime, checkpoint pass |
-| 9 | Opens Audit, clicks **Verify integrity** | Every step listed, chain verified |
-| 10 | Plugs the Wi-Fi back | Outbox drops to 0, Niti speaks the summary |
-| 11 | Shows `eval/report.md` | Measured numbers below |
-
-</details>
-
 ## Measured evidence
 
-Not just a demo: the eval harness runs 20 synthetic clients (obviously fake PANs, planted mismatches, committed ground truth) and scores the pipeline.
+Not just a claim: the eval harness runs 20 synthetic clients (obviously fake PANs, planted mismatches, committed ground truth) and scores the pipeline.
 
 | Metric | Result |
 |---|---|
@@ -206,20 +171,20 @@ Not just a demo: the eval harness runs 20 synthetic clients (obviously fake PANs
 <details>
 <summary><strong>How the numbers were measured</strong></summary>
 
-`eval/run_eval.py` parses every client's three PDFs with the real parsers, reconciles with the real engine, and compares against `truth.json` generated with a fixed seed (2026). The run in `eval/report.md` executed on the build VPS: no model, no GPU, no network. The ~45 min manual estimate is the brief's stated baseline for a junior doing the same job; treat it as a user-supplied comparison, not a measurement. Regenerate anytime: `make eval`.
+`eval/run_eval.py` parses every client's three PDFs with the real parsers, reconciles with the real engine, and compares against `truth.json` generated with a fixed seed (2026). The run in `eval/report.md` executed on a 2 GB no-GPU VPS: no model, no GPU, no network. The ~45 min figure is the commonly cited manual baseline for a junior doing the same job; treat it as a user-supplied comparison, not a measurement. Regenerate anytime: `make eval`.
 
 </details>
 
 ## Known limitations
 
 > [!WARNING]
-> **Honest state, as of submission build.** Read this before you rely on Niti.
+> **Honest state, as of this build.** Read this before you rely on Niti.
 
-- **Laptop-only steps, documented in `docs/DEMO.md`, not yet exercised in CI:** Ollama model pulls, the Tauri/Rust build, real-Tally vision rehearsal (gate: 9/10 passes required before the stage), Piper voice setup, SMTP relay configuration, and the three Tally checkpoint screenshots. These need a real display, GPU, or desktop apps, which this build VPS has none of.
+- **Laptop-only steps, documented in `docs/DEMO.md`, not yet exercised in CI:** Ollama model pulls, the Tauri/Rust build, real-Tally vision rehearsal (the rehearsal runner ships with a 9/10 pass gate), Piper voice setup, SMTP relay configuration, and the three Tally checkpoint screenshots. These need a real display, GPU, or desktop apps, which the build machine has none of.
 - **The release installer pipeline is template-grade** until its first real run; expect one pass of tweaks on the PyInstaller sidecar step.
 - **Tax rules are draft-for-CA-review by design** (ADR-0003): the FY2025-26 slabs, rebate, surcharge, and cess are encoded with section references and every output is labelled "DRAFT FOR CA REVIEW". A CA must verify before filing; Niti never files.
 - **The agent's model-quality ceiling is qwen3:4b.** The loop is deterministic and self-correcting (invalid calls repaired, failures retried, budget enforced), but a 4B model will sometimes need a nudge. The tier system picks 8B on capable machines.
-- **Vision mode is scripted flows, not free-form GUI driving.** It navigates known screens with checkpoints; it does not improvise through unfamiliar UI.
+- **Vision mode is scripted flows, not free-form GUI driving.** It navigates known screens with checkpoints; it does not improvise through unfamiliar UI (see Future scope).
 
 ## Documentation
 
