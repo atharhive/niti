@@ -110,6 +110,10 @@ async def run_flow(deps: VisionDeps, flow: ScriptedFlow, *, approved: bool) -> V
                 )
 
             before = await deps.screen.capture()
+            if subgoal.name == "gateway" and checkpoint is not None and checkpoint.check(before):
+                checkpoints_passed += 1
+                await _emit(deps.bus, "vision_checkpoint", subgoal.name, "Gateway already visible")
+                break
             raw = await deps.vlm.perceive(
                 base64.b64encode(before.png).decode(), subgoal.instruction
             )

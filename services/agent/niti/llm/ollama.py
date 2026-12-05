@@ -132,6 +132,7 @@ class OllamaClient:
         think: bool = False,
         images: list[str] | None = None,
         keep_alive_minutes: int = 5,
+        response_format: dict[str, Any] | None = None,
     ) -> ChatResponse:
         """One chat turn. `think` is OFF by default (speed) per config/models.yaml."""
         payload: dict[str, Any] = {
@@ -139,8 +140,11 @@ class OllamaClient:
             "messages": messages,
             "think": think,
             "stream": False,
+            "options": {"num_predict": 256},
             "keep_alive": f"{keep_alive_minutes}m",
         }
+        if response_format is not None:
+            payload["format"] = response_format
         if tools:
             payload["tools"] = [{"type": "function", "function": t.model_dump()} for t in tools]
         if images:
