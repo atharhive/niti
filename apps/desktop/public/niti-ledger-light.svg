@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="22 0 106 100">
+<style>
+  path {
+    fill: none;
+    stroke: #e6be70;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 100;
+    stroke-dashoffset: 100;
+    opacity: 0;
+    filter: drop-shadow(0 0 1.4px #dfad50);
+    animation: trace 15s linear infinite;
+  }
+  @keyframes trace {
+    0% { opacity: 0; stroke-dashoffset: 100; }
+    2% { opacity: .8; }
+    20%, 25% { opacity: .8; stroke-dashoffset: 0; }
+    32%, 100% { opacity: 0; stroke-dashoffset: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    path { animation: none; }
+    path:first-of-type { opacity: .45; stroke-dashoffset: 0; }
+  }
+</style>
+<path pathLength="100" style="animation-delay:0s" d="M38 39 V22 Q38 17 43 17 H103 Q108 17 108 22 V77 Q108 82 103 82 H43 Q38 82 38 77 V34 H108 H92 V12 V34 H55 V12 V34 H38 V48 H60 V65 H77 V48 H60"/>
+<path pathLength="100" style="animation-delay:5s" d="M38 17 V81 H111 H38 V63 L56 52 L71 59 L91 36 L107 25 L98 26 L107 25 L105 35"/>
+<path pathLength="100" style="animation-delay:10s" d="M48 14 H87 L101 28 V84 L94 79 L87 84 L80 79 L73 84 L66 79 L59 84 L52 79 L45 84 V17 Q45 14 48 14 H87 V28 H101 V39 H57 H91 V49 H57 H91 V61 H57 H79"/>
+</svg>

@@ -113,7 +113,7 @@ async def run_agent(
         {"role": "user", "content": f"{instruction}\n\n{_PLAN_REQUEST}"},
     ]
 
-    plan = await deps.llm.chat(deps.model_name, messages, tools=None, think=True)
+    plan = await deps.llm.chat(deps.model_name, messages, tools=None, think=False)
     await _emit(deps.bus, "plan", 0, "Step plan", plan.content[:500])
     messages.append({"role": "assistant", "content": plan.content})
     messages.append({"role": "user", "content": "Begin. One tool call per turn."})

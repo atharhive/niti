@@ -1,3 +1,81 @@
 @import "tailwindcss";
 
 /* Niti: clean, calm, professional. A CA's tool, not a toy. */
+
+/* Niti workstation theme */
+@theme {
+  --color-slate-950: #050505;
+  --color-slate-900: #101112;
+  --color-slate-800: #292d30;
+  --color-slate-700: #414447;
+  --color-slate-500: #a1a4a5;
+  --color-slate-400: #abafb4;
+  --color-slate-300: #c6c8ca;
+  --color-slate-200: #f0f0f0;
+  --color-slate-100: #fff;
+}
+:root { color-scheme: dark; font-family: Inter, "Segoe UI", sans-serif; }
+#root > div > header {
+  padding: 16px clamp(16px, 4vw, 68px);
+  background: #080808;
+}
+#root > div > header h1 {
+  font: 500 32px/1 Georgia, serif;
+  letter-spacing: -.05em;
+}
+#root nav button { border-radius: 6px; }
+#root main {
+  width: min(100%, 1300px);
+  margin-inline: auto;
+  padding: clamp(16px, 3vw, 42px);
+  overflow-y: auto;
+}
+#root main > div, #root main > section, #root main > form { flex-shrink: 0; }
+#root main > div.flex-1 { min-height: 150px; }
+#root main button[class*="bg-sky-"] {
+  background: #f0f0f0;
+  color: #141516;
+  border: 1px solid #fff;
+  border-radius: 6px;
+  font-weight: 600;
+}
+#root main button[class*="bg-sky-"]:hover { background: #d9d9dc; }
+#root :is(button, a, input):focus-visible {
+  outline: 2px solid #9281f7;
+  outline-offset: 2px;
+}
+#root form input { background: #0c0d0e; min-width: 0; }
+.niti-label, .niti-feed-title {
+  font: 500 13px/1.4 Consolas, monospace;
+  color: #abafb4;
+  letter-spacing: .025em;
+}
+.niti-label { margin-bottom: -8px; }
+.niti-feed-title { padding: 14px 16px; border-bottom: 1px solid #292d30; }
+#root main [role="status"] { color: #baa7ff; }
+@media (max-width: 680px) {
+  #root > div > header { flex-wrap: wrap; gap: 12px; }
+  #root main > div.flex { flex-wrap: wrap; }
+  #root main { gap: 12px; }
+}
+
+
+/* Niti workspace: one gold line in the action area */
+#root main > div:first-child {
+  position: relative;
+  isolation: isolate;
+}
+#root main > div:first-child::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -12px;
+  right: clamp(14px, 7vw, 108px);
+  width: clamp(84px, 8vw, 124px);
+  height: clamp(84px, 8vw, 124px);
+  background: url("/niti-ledger-light.svg") center / contain no-repeat;
+  pointer-events: none;
+}
+@media (max-width: 760px) {
+  #root main > div:first-child::before { display: none; }
+}

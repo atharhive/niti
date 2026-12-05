@@ -99,7 +99,81 @@ def create_app(ctx: AppContext) -> FastAPI:
         if origin is not None and origin not in origins:
             return JSONResponse({"detail": "Untrusted browser origin"}, status_code=403)
         return await call_next(request)
+    import os
+    from tempfile import TemporaryDirectory
 
+    from niti.voice.stt import WhisperSTT
+
+    model_dir = (
+        Path(os.environ.get("LOCALAPPDATA", Path.home() / ".local" / "share"))
+        / "Niti" / "models" / "faster-whisper-small"
+    )
+    speech = WhisperSTT(model_size=str(model_dir))
+    speech_lock = asyncio.Lock()
+
+    @app.post("/voice/transcribe")
+    async def transcribe_voice(request: Request) -> dict[str, str]:
+        if not (model_dir / "model.bin").is_file():
+            raise HTTPException(503, f"Whisper model missing from {model_dir}")
+
+        with TemporaryDirectory() as folder:
+            audio_path = Path(folder) / "recording.webm"
+            size = 0
+            with audio_path.open("wb") as audio:
+                async for chunk in request.stream():
+                    size += len(chunk)
+                    if size > 10 * 1024 * 1024:
+                        raise HTTPException(413, "Recording too large")
+                    audio.write(chunk)
+
+            if size == 0:
+                raise HTTPException(400, "Recording was empty")
+
+            async with speech_lock:
+                transcript = await speech.transcribe(audio_path)
+            return {"text": transcript.text}
+    import sys
+
+    tally_navigation_lock = asyncio.Lock()
+
+    @app.post("/tally/open-ledger-form")
+    async def open_tally_ledger_form() -> dict[str, str]:
+        if tally_navigation_lock.locked():
+            raise HTTPException(409, "Tally navigation is already running.")
+
+        agent_dir = Path(__file__).resolve().parents[2]
+        runner = agent_dir.parents[1] / "scripts" / "rehearsal_runner.py"
+
+        async with tally_navigation_lock:
+            await asyncio.sleep(5)
+            process = await asyncio.create_subprocess_exec(
+                sys.executable,
+                "-u",
+                str(runner),
+                "--runs", "1",
+                "--navigation-only",
+                cwd=str(agent_dir),
+                stdout=asyncio.subprocess.PIPE,
+                stderr=asyncio.subprocess.STDOUT,
+            )
+            try:
+                output, _ = await asyncio.wait_for(process.communicate(), timeout=300)
+            except asyncio.TimeoutError:
+                if process.returncode is None:
+                    process.kill()
+                await process.wait()
+                raise HTTPException(504, "Tally navigation timed out.")
+
+            log = output.decode(errors="replace")
+            if process.returncode != 0:
+                logging.getLogger(__name__).warning("Tally navigation failed\n%s", log)
+                detail = next(
+                    (line for line in log.splitlines() if line.startswith("Live result:")),
+                    "Navigation failed. Check that Tally is at the Gateway with Create highlighted.",
+                )
+                raise HTTPException(409, detail)
+
+            return {"message": "Ledger Creation form reached."}    
     jobs: dict[str, JobRecord] = {}
 
     async def _run_job(job_id: str, instruction: str, client_id: str | None) -> None:

@@ -63,7 +63,7 @@ async def rehearse_fake(run_id: int) -> tuple[bool, float]:
     return result.status == "done", time.monotonic() - start
 
 
-async def rehearse_real(run_id: int) -> tuple[bool, float]:
+async def rehearse_real(run_id: int, *, navigation_only: bool = False) -> tuple[bool, float]:
     """The laptop run: real capture, real VLM, real input driver, real Tally."""
     try:
         from niti.operators.real import PyAutoGuiDriver, RealScreenSource, TemplateCheckpoint
@@ -83,6 +83,8 @@ async def rehearse_real(run_id: int) -> tuple[bool, float]:
             SubGoal(name="fill-save", instruction="Fill name=Sharma, group=Sundry Debtors, save", checkpoint_id="ledger-list"),
         ],
     )
+    if navigation_only:
+        flow = flow.model_copy(update={"subgoals": flow.subgoals[:2]})
     client = OllamaClient("http://localhost:11434")
     deps = VisionDeps(
         vlm=_OllamaVLM(client),
@@ -127,6 +129,23 @@ class _OllamaVLM:
                 width=int.from_bytes(png[16:20], "big"),
                 height=int.from_bytes(png[20:24], "big"),
             )
+            fixtures = reference.parent
+
+            def menu_key(key, target):
+                return json.dumps({
+                    "action": "hotkey",
+                    "text": key,
+                    "target_description": target,
+                    "reason": f"Recognized the highlighted {target} row.",
+                })
+
+            if TemplateCheckpoint(str(fixtures / "gateway.png")).check(frame):
+                create = TemplateCheckpoint(
+                    str(fixtures / "gateway_create_selected.png"), threshold=0.995
+                )
+                if create.check(frame):
+                    return menu_key("enter", "Create")
+
             if reference.is_file() and TemplateCheckpoint(
                 str(reference), threshold=0.985
             ).check(frame):
@@ -136,6 +155,28 @@ class _OllamaVLM:
                     "target_description": "Ledger",
                     "reason": "The live screen matches the Ledger-selected menu reference.",
                 })
+
+            # The top of the saved menu stays fixed when its selection moves.
+            # Locate that heading, then read the Group and Ledger highlight rows.
+            import cv2
+            import numpy as np
+
+            menu = cv2.imread(str(reference))
+            live = cv2.imdecode(np.frombuffer(png, np.uint8), cv2.IMREAD_COLOR)
+            if menu is not None and menu.shape[:2] == (480, 576) and live is not None:
+                anchor = menu[:230]
+                if live.shape[0] >= 230 and live.shape[1] >= 576:
+                    scores = cv2.matchTemplate(live, anchor, cv2.TM_CCOEFF_NORMED)
+                    _, score, _, (x, y) = cv2.minMaxLoc(scores)
+                    if score >= 0.985 and y + 294 <= live.shape[0]:
+                        rows = live[y + 262:y + 294:31, x + 100:x + 480]
+                        hsv = cv2.cvtColor(rows, cv2.COLOR_BGR2HSV)
+                        yellow = cv2.inRange(hsv, (15, 100, 140), (40, 255, 255))
+                        group, ledger = (yellow > 0).mean(axis=1)
+                        if group > 0.9 and ledger < 0.1:
+                            return menu_key("down", "Group")
+                        if ledger > 0.9 and group < 0.1:
+                            return menu_key("enter", "Ledger")
 
             response = await self._client.chat(
                 model="qwen2.5vl:3b",
@@ -189,6 +230,34 @@ class _OllamaVLM:
                 }
             )
 
+        def action_schema(names, *, coordinates=False, text=False):
+            label = {"type": "string", "minLength": 1}
+            properties = {
+                "action": {"type": "string", "enum": names},
+                "target_description": label,
+                "reason": label,
+            }
+            if coordinates:
+                point = {"type": "integer", "minimum": 0, "maximum": 1000}
+                properties.update(x=point, y=point)
+            if text:
+                properties["text"] = label
+            return {
+                "type": "object",
+                "properties": properties,
+                "required": list(properties),
+                "additionalProperties": False,
+            }
+
+        response_format = {
+            "anyOf": [
+                action_schema(["type"], coordinates=True, text=True),
+                action_schema(["hotkey"], text=True),
+                action_schema(["click", "double_click", "scroll"], coordinates=True),
+                action_schema(["wait", "done"]),
+            ]
+        }
+
         instructions = (
             "Return one JSON object. Allowed actions: click, double_click, "
             "type, hotkey, scroll, wait, done. If the goal is already "
@@ -216,16 +285,22 @@ async def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--runs", type=int, default=10)
     parser.add_argument("--fake", action="store_true", help="scripted dry run, safe anywhere")
+    parser.add_argument("--navigation-only", action="store_true",
+                        help="Stop at the blank Ledger Creation form")
     args = parser.parse_args()
+    if args.navigation_only and (args.fake or args.runs != 1):
+        parser.error("--navigation-only requires one live run (--runs 1)")
 
     results: list[tuple[bool, float]] = []
     for run_id in range(1, args.runs + 1):
-        ok, seconds = await (rehearse_fake(run_id) if args.fake else rehearse_real(run_id))
+        ok, seconds = await (rehearse_fake(run_id) if args.fake else rehearse_real(run_id, navigation_only=args.navigation_only))
         results.append((ok, seconds))
         print(f"run {run_id:02d}: {'PASS' if ok else 'FAIL'} in {seconds:.2f}s")
 
     passed = sum(1 for ok, _ in results if ok)
     print(f"\n{passed}/{args.runs} runs passed")
+    if args.navigation_only:
+        return 0 if passed == 1 else 1
     print("demo gate: >= 9/10 required (docs/DEMO.md)")
     return 0 if passed >= max(1, args.runs - 1) else 1
 

@@ -15,6 +15,7 @@ const KIND_LABELS: Record<string, string> = {
 export function Feed({ events }: { events: StepEvent[] }) {
   return (
     <div className="flex-1 overflow-y-auto rounded-lg border border-slate-800 bg-slate-900/60">
+      <h2 className="niti-feed-title">Activity feed</h2>
       {events.length === 0 ? (
         <p className="p-4 text-sm text-slate-500">Waiting for a job. Run the Sharma sample or type an instruction.</p>
       ) : (

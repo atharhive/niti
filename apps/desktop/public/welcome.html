@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Niti | Welcome</title>
+<style>
+  * { box-sizing: border-box; }
+  :root {
+    color-scheme: dark;
+    --ink: #f0f0f0;
+    --muted: #abafb4;
+    --line: #292d30;
+    --violet: #9281f7;
+    --size: clamp(155px, 19vw, 280px);
+    --half: calc(var(--size) / 2);
+  }
+  body {
+    margin: 0;
+    background: #030303;
+    color: var(--ink);
+    font-family: Inter, "Segoe UI", sans-serif;
+  }
+  .shell { width: min(1200px, 88%); margin: auto; }
+  header {
+    height: 78px;
+    display: flex;
+    align-items: center;
+    border-bottom: 1px solid var(--line);
+  }
+  .wordmark {
+    font: 34px/1 Georgia, serif;
+    letter-spacing: -.06em;
+  }
+  main {
+    min-height: calc(100svh - 78px);
+    display: grid;
+    grid-template-columns: 1.08fr 1fr;
+    align-items: center;
+    gap: clamp(24px, 5vw, 80px);
+    padding-block: 60px;
+  }
+  .intro { position: relative; z-index: 1; animation: arrive .65s ease-out both; }
+  h1 {
+    margin: 0;
+    font: 400 clamp(58px, 7.5vw, 96px)/.99 Georgia, "Times New Roman", serif;
+    letter-spacing: -.065em;
+  }
+  p {
+    max-width: 36ch;
+    margin: 25px 0 32px;
+    color: var(--muted);
+    font-size: clamp(17px, 1.5vw, 21px);
+    line-height: 1.55;
+  }
+  .open {
+    display: inline-flex;
+    align-items: center;
+    gap: 22px;
+    padding: 12px 20px;
+    color: #121212;
+    background: var(--ink);
+    border: 1px solid white;
+    border-radius: 6px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background .15s, transform .15s;
+  }
+  .open:hover { background: white; transform: translateY(-2px); }
+  .open:focus-visible { outline: 2px solid var(--violet); outline-offset: 5px; }
+
+  .scene {
+    min-height: calc(var(--size) * 1.65);
+    display: grid;
+    place-items: center;
+    perspective: 1050px;
+    pointer-events: none;
+  }
+  .cube {
+    position: relative;
+    width: var(--size);
+    height: var(--size);
+    transform-style: preserve-3d;
+    transform: rotateX(-15deg) rotateY(-26deg);
+    animation: turn 16s ease-in-out infinite alternate;
+  }
+  .face {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    border: 1px solid #414348;
+    background: #111214;
+    backface-visibility: hidden;
+  }
+  .front { transform: translateZ(var(--half)); background: #151618; }
+  .right { transform: rotateY(90deg) translateZ(var(--half)); background: #0b0c0e; }
+  .left { transform: rotateY(-90deg) translateZ(var(--half)); }
+  .top { transform: rotateX(90deg) translateZ(var(--half)); background: #222326; }
+  .bottom { transform: rotateX(-90deg) translateZ(var(--half)); }
+  .back { transform: rotateY(180deg) translateZ(var(--half)); }
+  .front img { width: 79%; height: 79%; object-fit: contain; }
+  .right::after {
+    content: "";
+    position: absolute;
+    inset: 10%;
+    border: 1px solid #282a30;
+  }
+  .top::after {
+    content: "";
+    width: 13%;
+    height: 2px;
+    background: var(--violet);
+  }
+  @keyframes turn {
+    from { transform: rotateX(-15deg) rotateY(-26deg); }
+    to   { transform: rotateX(-22deg) rotateY(-40deg); }
+  }
+  @keyframes arrive {
+    from { opacity: 0; transform: translateY(9px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @media (max-width: 720px) {
+    main { grid-template-columns: 1fr; align-content: center; gap: 24px; }
+    .scene { grid-row: 1; }
+    header { height: 64px; }
+    main { min-height: calc(100svh - 64px); padding-block: 32px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+
+<style id="niti-layer-motion">
+  .layer-cube {
+    --tile: calc(var(--size) / 3);
+    width: var(--size);
+    height: var(--size);
+    position: relative;
+    transform-style: preserve-3d;
+    transform: rotateX(-20deg) rotateY(-29deg);
+    animation: niti-orbit 14s ease-in-out infinite alternate;
+  }
+  .slice {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: 33.333333%;
+    transform-style: preserve-3d;
+  }
+  .tile {
+    position: absolute;
+    left: 33.333333%;
+    width: 33.333333%;
+    height: 100%;
+    transform-style: preserve-3d;
+  }
+  .tile-face {
+    position: absolute;
+    inset: 1.2%;
+    display: block;
+    border: 1px solid #343537;
+    border-radius: 5%;
+    background-color: #151617;
+    box-shadow: inset 1px 1px 2px #ffffff12, inset -2px -2px 4px #0009;
+    backface-visibility: hidden;
+  }
+  .tf-front  { transform: translateZ(calc(var(--tile) * .485)); }
+  .tf-back   { transform: rotateY(180deg) translateZ(calc(var(--tile) * .485)); }
+  .tf-right  { transform: rotateY(90deg) translateZ(calc(var(--tile) * .485)); background-color: #111213; }
+  .tf-left   { transform: rotateY(-90deg) translateZ(calc(var(--tile) * .485)); }
+  .tf-top    { transform: rotateX(90deg) translateZ(calc(var(--tile) * .485)); background-color: #28292b; }
+  .tf-bottom { transform: rotateX(-90deg) translateZ(calc(var(--tile) * .485)); background-color: #0b0b0c; }
+  .tile:nth-child(4n) .tf-top {
+    background-image: radial-gradient(#111 0.7px, transparent 0.9px);
+    background-size: 3px 3px;
+  }
+  .slice-0 { animation: niti-top 10s cubic-bezier(.45,0,.25,1) infinite; }
+  .slice-1 { animation: niti-middle 10s cubic-bezier(.45,0,.25,1) infinite; }
+  @keyframes niti-top {
+    0%, 14%, 88%, 100% { transform: rotateY(0deg); }
+    40%, 58% { transform: rotateY(60deg); }
+  }
+  @keyframes niti-middle {
+    0%, 30%, 96%, 100% { transform: rotateY(0deg); }
+    53%, 68% { transform: rotateY(-27deg); }
+  }
+  @keyframes niti-orbit {
+    from { transform: rotateX(-18deg) rotateY(-24deg); }
+    to   { transform: rotateX(-24deg) rotateY(-34deg); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .layer-cube, .slice { animation: none; }
+  }
+</style>
+
+
+<style id="niti-silver-finish">
+  /* An offset watermark keeps part of the emblem visible behind the cube. */
+  .scene { position: relative; isolation: isolate; }
+  .scene::before {
+    content: "";
+    position: absolute;
+    width: min(110%, 540px);
+    aspect-ratio: 345 / 330;
+    left: 38%;
+    top: 40%;
+    transform: translate(-50%, -50%);
+    background: url("/niti-emblem.svg") center / contain no-repeat;
+    filter: grayscale(1) contrast(1.35);
+    opacity: .21;
+    mask-image: radial-gradient(ellipse at center, black 42%, transparent 72%);
+    pointer-events: none;
+  }
+  .layer-cube { z-index: 1; }
+
+  /* The old front tiles carry inline slices of the logo. */
+  .tile-face.tf-front {
+    background-image: none !important;
+    background-color: #101112;
+  }
+  .tile:nth-child(3n) .tf-front { background-color: #151617; }
+
+  .tile-face.tf-right, .tile-face.tf-left {
+    background-color: #141517;
+    background-image: linear-gradient(
+      116deg, #101113 10%, #202225 33%, #44474b 46%,
+      #8e9195 51%, #393b3f 57%, #151618 75%
+    );
+    background-size: 225% 100%;
+    animation: niti-silver-pass 10s ease-in-out infinite;
+  }
+  .tile:nth-child(3n + 1) .tf-right { animation-delay: -.7s; }
+  .tile:nth-child(3n + 2) .tf-right { animation-delay: -1.4s; }
+  .tile-face.tf-top { background-color: #303235; }
+
+  /* A thin, low-opacity highlight catches the bevel as the layers turn. */
+  .tile-face::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    border-top: 1px solid #dddfe4;
+    border-left: 1px solid #93969c;
+    box-shadow: inset 0 1px 3px #dce0e42b;
+    opacity: .18;
+    animation: niti-rim-glint 7s ease-in-out infinite;
+  }
+  .slice-1 .tile-face::after { animation-delay: -2s; }
+  .slice-2 .tile-face::after { animation-delay: -4s; }
+
+  @keyframes niti-silver-pass {
+    0%, 100% { background-position: 8% center; }
+    48%, 58% { background-position: 90% center; }
+  }
+  @keyframes niti-rim-glint {
+    0%, 38%, 100% { opacity: .16; }
+    53% { opacity: .38; }
+    64% { opacity: .24; }
+    73% { opacity: .32; }
+  }
+  @media (max-width: 720px) {
+    .scene::before { width: 245px; left: 42%; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tile-face.tf-right, .tile-face.tf-left, .tile-face::after {
+      animation: none;
+    }
+  }
+</style>
+
+
+<style id="niti-banner-stage">
+  html { background: #121a2b; }
+  body {
+    position: relative;
+    isolation: isolate;
+    min-height: 100svh;
+    background:
+      radial-gradient(ellipse at 45% 46%, #25364c 0%, transparent 64%),
+      linear-gradient(118deg, #121a2a 0%, #19263a 53%, #141c2b 100%);
+  }
+
+  /* The brand artwork belongs to the page, beneath both hero columns. */
+  body::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: url("/niti-emblem.svg") 51% 53% /
+                min(72vw, 80vh) auto no-repeat;
+    opacity: .65;
+    mask-image: radial-gradient(ellipse 42% 58% at 51% 53%,
+                                black 35%, transparent 88%);
+  }
+  .scene::before { content: none; }
+  header.shell { border-color: #bacce126; }
+  .intro { text-shadow: 0 2px 14px #101725; }
+  .intro p { color: #c4cdd8; }
+  .intro .open { text-shadow: none; }
+
+  /* Low-angle pose exposes the base of the floating cube. */
+  .layer-cube {
+    transform: rotateX(17deg) rotateY(-30deg) rotateZ(-8deg);
+    animation: niti-low-orbit 15s ease-in-out infinite alternate;
+  }
+  @keyframes niti-low-orbit {
+    from { transform: rotateX(14deg) rotateY(-25deg) rotateZ(-7deg); }
+    to   { transform: rotateX(23deg) rotateY(-39deg) rotateZ(-11deg); }
+  }
+
+  /* Most faces absorb light. Selected faces carry the material detail. */
+  .layer-cube .tile-face {
+    border-color: #27282a;
+    border-radius: 4%;
+    box-shadow: inset 1px 1px 2px #ffffff12, inset -2px -2px 3px #000a;
+  }
+  .layer-cube .tile .tf-front {
+    background: linear-gradient(145deg, #202123, #09090a 72%) !important;
+  }
+  .layer-cube .tile .tf-right,
+  .layer-cube .tile .tf-left {
+    background: linear-gradient(118deg, #09090a, #202123 63%, #101011);
+    animation: none;
+  }
+  .layer-cube .tile .tf-bottom {
+    background: linear-gradient(145deg, #252628, #09090a 80%);
+  }
+
+  /* A staggered perforated-metal finish on two exposed tiles. */
+  .layer-cube .slice-0 .tile:nth-child(6) .tf-front,
+  .layer-cube .slice-1 .tile:nth-child(8) .tf-right {
+    background:
+      radial-gradient(circle, #050506 34%, transparent 42%) 0 0 / 5px 5px,
+      radial-gradient(circle, #080809 34%, transparent 42%) 2.5px 2.5px / 5px 5px,
+      linear-gradient(130deg, #77797d, #393b3e 48%, #18191b) !important;
+  }
+
+  /* One brushed silver face catches the light during the middle turn. */
+  .layer-cube .slice-1 .tile:nth-child(6) .tf-front {
+    background:
+      repeating-linear-gradient(125deg, transparent 0 2px, #ffffff0a 2px 3px),
+      linear-gradient(120deg, #121315 20%, #414347 43%, #a4a5a7 53%,
+                              #414347 61%, #151618 78%) !important;
+    background-size: auto, 210% 100% !important;
+    animation: niti-brushed-light 10s ease-in-out infinite;
+  }
+  @keyframes niti-brushed-light {
+    0%, 100% { background-position: 0 0, 0% center; }
+    48%, 58% { background-position: 0 0, 95% center; }
+  }
+
+  @media (max-width: 720px) {
+    body::before {
+      background-size: min(96vw, 500px) auto;
+      background-position: 42% 38%;
+      mask-image: radial-gradient(ellipse 72% 44% at 42% 38%, black 30%, transparent 90%);
+      opacity: .52;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .layer-cube, .layer-cube .tile-face { animation: none !important; }
+  }
+</style>
+
+
+<style id="niti-midnight-swatch">
+  html, body { background: #020420; }
+
+  body::before {
+    background-image: url("/niti-emblem-glow.svg");
+    /* Drop the dark tones in the banner artwork before blending the
+       blue ring and gold lettering over the solid navy canvas. */
+    filter: contrast(1.65);
+    mix-blend-mode: screen;
+    opacity: .78;
+  }
+
+  @media (max-width: 720px) {
+    body::before { opacity: .58; }
+  }
+</style>
+
+</head>
+<body>
+  <header class="shell"><span class="wordmark">Niti</span></header>
+  <main class="shell">
+    <section class="intro">
+      <h1>Your local<br>CA workspace.</h1>
+      <p>Review client documents, prepare computation workbooks,
+         and open Tally from Niti.</p>
+      <a class="open" href="/?workspace=1">Open Niti <span aria-hidden="true">&rarr;</span></a>
+    </section>
+    <div class="scene" aria-hidden="true">
+      <div class="layer-cube"><div class="slice slice-0" style="top:0.00000%"><span class="tile" style="transform:translate3d(-100%, 0, calc(var(--tile) * -1))"><i class="tile-face tf-front"></i><i class="tile-face tf-back"></i><i class="tile-face tf-right"></i><i class="tile-face tf-left"></i><i class="tile-face tf-top"></i><i class="tile-face tf-bottom"></i></span><span class="tile" style="transform:translate3d(-100%, 0, calc(var(--tile) * 0))"><i class="tile-face tf-front"></i><i class="tile-face tf-back"></i><i class="tile-face tf-right"></i><i class="tile-face tf-left"></i><i class="tile-face tf-top"></i><i class="tile-face tf-bottom"></i></span><span class="tile" style="transform:translate3d(-100%, 0, calc(var(--tile) * 1))"><i class="tile-face tf-front" style="background-image:url(/niti-emblem.svg);background-size:300% 300%;background-position:0% 0%;"></i><i class="tile-face tf-back"></i><i class="tile-face tf-right"></i><i class="tile-face tf-left"></i><i class="tile-face tf-top"></i><i class="tile-face tf-bottom"></i></span><span class="tile" style="transform:translate3d(0%, 0, calc(var(--tile) * -1))"><i class="tile-face tf-front"></i><i class="tile-face tf-back"></i><i class="tile-face tf-right"></i><i class="tile-face tf-left"></i><i class="tile-face tf-top"></i><i class="tile-face tf-bottom"></i></span><span class="tile" style="transform:translate3d(0%, 0, calc(var(--tile) * 0))"><i class="tile-face tf-front"></i><i class="tile-face tf-back"></i><i class="tile-face tf-right"></i><i class="tile-face tf-left"></i><i class="tile-face tf-top"></i><i class="tile-face tf-bottom"></i></span><span class="tile" style="transform:translate3d(0%, 0, calc(var(--tile) * 1))"><i class="tile-face tf-front" style="background-image:url(/niti-emblem.svg);background-size:300% 300%;background-position:50% 0%;"></i><i class="tile-face tf-back"></i><i class="tile-face tf-right"></i><i class="tile-face tf-left"></i><i class="tile-face tf-top"></i><i class="tile-face tf-bottom"></i></span><span class="tile" style="transform:translate3d(100%, 0, calc(var(--tile) * -1))"><i class="tile-face tf-front"></i><i class="tile-face tf-back"></i><i class="tile-face tf-right"></i><i class="tile-face tf-left"></i><i class="tile-face tf-top"></i><i class="tile-face tf-bottom"></i></span><span class="tile" style="transform:translate3d(100%, 0, calc(var(--tile) * 0))"><i class="tile-face tf-front"></i><i class="tile-face tf-back"></i><i class="tile-face tf-right"></i><i class="tile-face tf-left"></i><i class="tile-face tf-top"></i><i class="tile-face tf-bottom"></i></span><span class="tile" style="transform:translate3d(100%, 0, calc(var(--tile) * 1))"><i class="tile-face tf-front" style="background-image:url(/niti-emblem.svg);background-size:300% 300%;background-position:100% 0%;"></i><i class="tile-face tf-back"></i><i class="tile-face tf-right"></i><i class="tile-face tf-left"></i><i class="tile-face tf-top"></i><i class="tile-face tf-bottom"></i></span></div><div class="slice slice-1" style="top:33.33333%"><span class="tile" style="transform:translate3d(-100%, 0, calc(var(--tile) * -1))"><i class="tile-face tf-front"></i><i class="tile-face tf-back"></i><i class="tile-face tf-right"></i><i class="tile-face tf-left"></i><i class="tile-face tf-top"></i><i class="tile-face tf-bottom"></i></span><span class="tile" style="transform:translate3d(-100%, 0, calc(var(--tile) * 0))"><i class="tile-face tf-front"></i><i class="tile-face tf-back"></i><i class="tile-face tf-right"></i><i class="tile-face tf-left"></i><i class="tile-face tf-top"></i><i class="tile-face tf-bottom"></i></span><span class="tile" style="transform:translate3d(-100%, 0, calc(var(--tile) * 1))"><i class="tile-face tf-front" style="background-image:url(/niti-emblem.svg);background-size:300% 300%;background-position:0% 50%;"></i><i class="tile-face tf-back"></i><i class="tile-face tf-right"></i><i class="tile-face tf-left"></i><i class="tile-face tf-top"></i><i class="tile-face tf-bottom"></i></span><span class="tile" style="transform:translate3d(0%, 0, calc(var(--tile) * -1))"><i class="tile-face tf-front"></i><i class="tile-face tf-back"></i><i class="tile-face tf-right"></i><i class="tile-face tf-left"></i><i class="tile-face tf-top"></i><i class="tile-face tf-bottom"></i></span><span class="tile" style="transform:translate3d(0%, 0, calc(var(--tile) * 0))"><i class="tile-face tf-front"></i><i class="tile-face tf-back"></i><i class="tile-face tf-right"></i><i class="tile-face tf-left"></i><i class="tile-face tf-top"></i><i class="tile-face tf-bottom"></i></span><span class="tile" style="transform:translate3d(0%, 0, calc(var(--tile) * 1))"><i class="tile-face tf-front" style="background-image:url(/niti-emblem.svg);background-size:300% 300%;background-position:50% 50%;"></i><i class="tile-face tf-back"></i><i class="tile-face tf-right"></i><i class="tile-face tf-left"></i><i class="tile-face tf-top"></i><i class="tile-face tf-bottom"></i></span><span class="tile" style="transform:translate3d(100%, 0, calc(var(--tile) * -1))"><i class="tile-face tf-front"></i><i class="tile-face tf-back"></i><i class="tile-face tf-right"></i><i class="tile-face tf-left"></i><i class="tile-face tf-top"></i><i class="tile-face tf-bottom"></i></span><span class="tile" style="transform:translate3d(100%, 0, calc(var(--tile) * 0))"><i class="tile-face tf-front"></i><i class="tile-face tf-back"></i><i class="tile-face tf-right"></i><i class="tile-face tf-left"></i><i class="tile-face tf-top"></i><i class="tile-face tf-bottom"></i></span><span class="tile" style="transform:translate3d(100%, 0, calc(var(--tile) * 1))"><i class="tile-face tf-front" style="background-image:url(/niti-emblem.svg);background-size:300% 300%;background-position:100% 50%;"></i><i class="tile-face tf-back"></i><i class="tile-face tf-right"></i><i class="tile-face tf-left"></i><i class="tile-face tf-top"></i><i class="tile-face tf-bottom"></i></span></div><div class="slice slice-2" style="top:66.66667%"><span class="tile" style="transform:translate3d(-100%, 0, calc(var(--tile) * -1))"><i class="tile-face tf-front"></i><i class="tile-face tf-back"></i><i class="tile-face tf-right"></i><i class="tile-face tf-left"></i><i class="tile-face tf-top"></i><i class="tile-face tf-bottom"></i></span><span class="tile" style="transform:translate3d(-100%, 0, calc(var(--tile) * 0))"><i class="tile-face tf-front"></i><i class="tile-face tf-back"></i><i class="tile-face tf-right"></i><i class="tile-face tf-left"></i><i class="tile-face tf-top"></i><i class="tile-face tf-bottom"></i></span><span class="tile" style="transform:translate3d(-100%, 0, calc(var(--tile) * 1))"><i class="tile-face tf-front" style="background-image:url(/niti-emblem.svg);background-size:300% 300%;background-position:0% 100%;"></i><i class="tile-face tf-back"></i><i class="tile-face tf-right"></i><i class="tile-face tf-left"></i><i class="tile-face tf-top"></i><i class="tile-face tf-bottom"></i></span><span class="tile" style="transform:translate3d(0%, 0, calc(var(--tile) * -1))"><i class="tile-face tf-front"></i><i class="tile-face tf-back"></i><i class="tile-face tf-right"></i><i class="tile-face tf-left"></i><i class="tile-face tf-top"></i><i class="tile-face tf-bottom"></i></span><span class="tile" style="transform:translate3d(0%, 0, calc(var(--tile) * 0))"><i class="tile-face tf-front"></i><i class="tile-face tf-back"></i><i class="tile-face tf-right"></i><i class="tile-face tf-left"></i><i class="tile-face tf-top"></i><i class="tile-face tf-bottom"></i></span><span class="tile" style="transform:translate3d(0%, 0, calc(var(--tile) * 1))"><i class="tile-face tf-front" style="background-image:url(/niti-emblem.svg);background-size:300% 300%;background-position:50% 100%;"></i><i class="tile-face tf-back"></i><i class="tile-face tf-right"></i><i class="tile-face tf-left"></i><i class="tile-face tf-top"></i><i class="tile-face tf-bottom"></i></span><span class="tile" style="transform:translate3d(100%, 0, calc(var(--tile) * -1))"><i class="tile-face tf-front"></i><i class="tile-face tf-back"></i><i class="tile-face tf-right"></i><i class="tile-face tf-left"></i><i class="tile-face tf-top"></i><i class="tile-face tf-bottom"></i></span><span class="tile" style="transform:translate3d(100%, 0, calc(var(--tile) * 0))"><i class="tile-face tf-front"></i><i class="tile-face tf-back"></i><i class="tile-face tf-right"></i><i class="tile-face tf-left"></i><i class="tile-face tf-top"></i><i class="tile-face tf-bottom"></i></span><span class="tile" style="transform:translate3d(100%, 0, calc(var(--tile) * 1))"><i class="tile-face tf-front" style="background-image:url(/niti-emblem.svg);background-size:300% 300%;background-position:100% 100%;"></i><i class="tile-face tf-back"></i><i class="tile-face tf-right"></i><i class="tile-face tf-left"></i><i class="tile-face tf-top"></i><i class="tile-face tf-bottom"></i></span></div></div>
+    </div>
+  </main>
+</body>
+</html>

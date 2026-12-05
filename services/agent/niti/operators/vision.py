@@ -114,6 +114,13 @@ async def run_flow(deps: VisionDeps, flow: ScriptedFlow, *, approved: bool) -> V
                 checkpoints_passed += 1
                 await _emit(deps.bus, "vision_checkpoint", subgoal.name, "Gateway already visible")
                 break
+            if flow.name == "tally-create-ledger" and subgoal.name == "gateway":
+                return VisionRunResult(
+                    status="handoff",
+                    actions_taken=actions_taken,
+                    checkpoints_passed=checkpoints_passed,
+                    note="Tally rehearsal must start at the visible Gateway",
+                )
             raw = await deps.vlm.perceive(
                 base64.b64encode(before.png).decode(), subgoal.instruction
             )
