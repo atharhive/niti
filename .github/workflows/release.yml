@@ -1,0 +1,73 @@
+name: release
+
+# Desktop installers on tag push (v*). Builds on GitHub's runners:
+# the Python sidecar is bundled with PyInstaller (core + vision extras),
+# then tauri-action packages the app for each OS and attaches the
+# installers to the GitHub Release.
+#
+# NOTE: this pipeline is template-grade until its first real run at
+# submission time (it cannot be exercised from the dev VPS, which never
+# builds Rust). Expect a first-pass tweak of the sidecar packaging step.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build-desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: ubuntu-22.04
+            triple: x86_64-unknown-linux-gnu
+          - platform: windows-latest
+            triple: x86_64-pc-windows-msvc
+          - platform: macos-latest
+            triple: aarch64-apple-darwin
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build the Python sidecar binary (PyInstaller)
+        working-directory: services/agent
+        run: |
+          pip install -e ".[dev,vision,voice]" pyinstaller
+          pyinstaller --onefile --name niti-sidecar \
+            --collect-submodules niti \
+            niti/sidecar_entry.py
+
+      - name: Stage the sidecar for Tauri (target-triple naming)
+        shell: bash
+        run: |
+          mkdir -p apps/desktop/src-tauri/binaries
+          if [ "${{ matrix.platform }}" = "windows-latest" ]; then
+            cp services/agent/dist/niti-sidecar.exe "apps/desktop/src-tauri/binaries/niti-sidecar-${{ matrix.triple }}.exe"
+          else
+            cp services/agent/dist/niti-sidecar "apps/desktop/src-tauri/binaries/niti-sidecar-${{ matrix.triple }}"
+          fi
+
+      - name: Build and release the desktop app
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          projectPath: apps/desktop
+          tagName: ${{ github.ref_name }}
+          releaseName: "Niti ${{ github.ref_name }}"
+          releaseBody: "Installers for the Niti desktop app. First run: point Niti at your Ollama instance and pull qwen3:4b plus qwen2.5vl:3b (docs/DEMO.md)."
+          releaseDraft: true
+          prerelease: false
