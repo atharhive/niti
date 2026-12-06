@@ -50,7 +50,7 @@ class RealScreenSource:
             with mss.mss() as sct:
                 monitor = sct.monitors[1]
                 raw = sct.grab(monitor)
-                png = mss.tools.to_png(raw.bgra, raw.size)
+                png = mss.tools.to_png(raw.rgb, raw.size)
             return Screen(
                 png=png,
                 width=int(raw.width / self._scale),

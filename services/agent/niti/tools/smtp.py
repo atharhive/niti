@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import os
 import smtplib
+import ssl
 from email.message import EmailMessage
 
 from niti.tools.outbox import OutboxMessage
@@ -45,7 +46,7 @@ class SmtpSenderImpl:
         email.set_content(message.body)
 
         with smtplib.SMTP(self.host, self.port, timeout=15) as smtp:
-            smtp.starttls()
+            smtp.starttls(context=ssl.create_default_context())
             if self.user:
                 smtp.login(self.user, self.password)
             smtp.send_message(email)

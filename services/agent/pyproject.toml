@@ -15,6 +15,7 @@ dependencies = [
     "icalendar>=6.0",
     "fastapi>=0.111",
     "uvicorn>=0.30",
+    "websockets>=17.4",
 ]
 
 [project.optional-dependencies]

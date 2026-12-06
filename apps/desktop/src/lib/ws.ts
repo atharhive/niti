@@ -25,12 +25,18 @@ export function connectJobEvents(
     }
     onEvent(data);
   };
+  socket.onclose = () => {
+    if (closed) return;
+    closed = true;
+    onEvent({kind: "error", step: 0, title: "Feed disconnected", detail: "Check the backend terminal.", ts: new Date().toISOString()});
+    onDone?.();
+  };
   socket.onerror = () => {
     if (!closed) socket.close();
   };
 
   return () => {
-    closed = true;
+    if (closed) return;
     socket.close();
   };
 }

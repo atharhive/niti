@@ -35,7 +35,7 @@ samples:
 	cd $(PY_DIR) && uv run python ../../scripts/generate_synthetic_clients.py --out ../../data/samples
 
 dev:
-	cd $(PY_DIR) && uv run uvicorn niti.main:app --reload --port 8642
+	cd $(PY_DIR) && uv run uvicorn niti.api.app:build_default_app --factory --reload --port 8642
 
 eval:
 	cd $(PY_DIR) && uv run python ../../eval/run_eval.py
