@@ -1,0 +1,236 @@
+/* ==========================================================================
+   Niti 3D CSS Rubik's Cube: Studio-Matte Classic Speedcube & Physics Pivot
+   Zero Three.js / WebGL; 100% GPU-composited matrix3d DOM geometry.
+   ========================================================================== */
+
+.niti-cube-scene {
+  --cube-tile: 64px;
+  --tile: var(--cube-tile);
+  --cube-size: calc(var(--cube-tile) * 3);
+  --cube-body: #14171e;
+  --cube-internal: #0d0f14;
+  --cube-body-border: rgba(255, 255, 255, 0.07);
+  --cube-sticker-inset: calc(var(--tile) * 0.07);
+  --cube-sticker-radius: calc(var(--tile) * 0.14);
+
+  position: relative;
+  display: grid;
+  place-items: center;
+  perspective: 980px;
+  isolation: isolate;
+  touch-action: none;
+  user-select: none;
+}
+
+.niti-cube-scene[data-variant="hero"] {
+  min-height: calc(var(--cube-size) * 1.46);
+}
+
+@media (max-width: 639px) {
+  .niti-cube-scene[data-variant="hero"] {
+    min-height: calc(var(--cube-size) * 1.4);
+  }
+}
+
+.niti-cube-scene[data-variant="docked"],
+.niti-cube-scene[data-compact="true"] {
+  --cube-sticker-inset: 6%;
+  --cube-sticker-radius: 14%;
+  perspective: 420px;
+}
+
+.niti-cube-scene[data-variant="docked"] {
+  width: var(--cube-size);
+  height: var(--cube-size);
+}
+
+/* Sibling floor shadow behind 3D cube so preserve-3d is never flattened by parent filter */
+.niti-cube-floor-shadow {
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  width: 164px;
+  height: 26px;
+  transform: translateX(-50%);
+  border-radius: 9999px;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(0, 0, 0, 0.36) 0%,
+    transparent 72%
+  );
+  opacity: 0.65;
+}
+
+[data-theme="stone"] .niti-cube-floor-shadow {
+  background: radial-gradient(
+    ellipse at center,
+    rgba(17, 22, 20, 0.24) 0%,
+    transparent 72%
+  );
+  opacity: 0.85;
+}
+
+.niti-cube-ambient {
+  position: relative;
+  width: var(--cube-size);
+  height: var(--cube-size);
+  transform-style: preserve-3d;
+}
+
+.niti-cube-scene[data-variant="hero"][data-state="idle"][data-interacting="false"]:not([data-intro-solve="true"])
+  .niti-cube-ambient {
+  animation: niti-cube-ambient-float 8s ease-in-out infinite alternate;
+}
+
+.niti-cube-core,
+.niti-slice-pivot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+}
+
+.niti-cubie {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--cube-tile);
+  height: var(--cube-tile);
+  margin-top: calc(var(--cube-tile) * -0.5);
+  margin-left: calc(var(--cube-tile) * -0.5);
+  transform-style: preserve-3d;
+}
+
+.niti-cubie-face {
+  position: absolute;
+  inset: 0;
+  display: block;
+  border: 1px solid var(--cube-body-border);
+  border-radius: 3px;
+  background-color: var(--cube-internal);
+  backface-visibility: hidden;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.5);
+}
+
+.niti-cubie-face[data-outer="true"] {
+  background-color: var(--cube-body);
+}
+
+.niti-cube-scene[data-variant="docked"] .niti-cubie-face,
+.niti-cube-scene[data-compact="true"] .niti-cubie-face {
+  border-width: 0.5px;
+  border-color: rgba(255, 255, 255, 0.06);
+  border-radius: 1px;
+  box-shadow: none;
+}
+
+.niti-cube-scene[data-variant="docked"] .niti-sticker,
+.niti-cube-scene[data-compact="true"] .niti-sticker {
+  box-shadow:
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.3),
+    0 0 0 0.25px rgba(0, 0, 0, 0.28);
+}
+
+/* CSS 3D right-handed face planes (half = tile / 2) */
+.niti-cf-front {
+  transform: translateZ(calc(var(--cube-tile) * 0.5));
+}
+.niti-cf-back {
+  transform: rotateY(180deg) translateZ(calc(var(--cube-tile) * 0.5));
+}
+.niti-cf-right {
+  transform: rotateY(90deg) translateZ(calc(var(--cube-tile) * 0.5));
+}
+.niti-cf-left {
+  transform: rotateY(-90deg) translateZ(calc(var(--cube-tile) * 0.5));
+}
+.niti-cf-top {
+  transform: rotateX(90deg) translateZ(calc(var(--cube-tile) * 0.5));
+}
+.niti-cf-bottom {
+  transform: rotateX(-90deg) translateZ(calc(var(--cube-tile) * 0.5));
+}
+
+/* Studio-calibrated classic speedcube face tiles */
+.niti-sticker {
+  position: absolute;
+  inset: var(--cube-sticker-inset);
+  border-radius: var(--cube-sticker-radius);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.24),
+    0 0 0 0.5px rgba(0, 0, 0, 0.35);
+  transition: filter 0.18s ease, box-shadow 0.25s ease;
+}
+
+.niti-cube-scene[data-interactive="true"] .niti-sticker {
+  cursor: grab;
+}
+
+.niti-cube-scene[data-interactive="true"][data-interacting="true"] .niti-sticker {
+  cursor: grabbing;
+}
+
+.niti-cube-scene[data-interactive="true"] .niti-sticker:hover {
+  filter: brightness(1.06);
+}
+
+.niti-sticker[data-sticker="top"] {
+  background: linear-gradient(155deg, #f8f7f2 0%, #f4f3ee 62%, #e4e2da 100%);
+}
+.niti-sticker[data-sticker="bottom"] {
+  background: linear-gradient(155deg, #f1c34d 0%, #eab839 62%, #d4a226 100%);
+}
+.niti-sticker[data-sticker="front"] {
+  background: linear-gradient(155deg, #27af61 0%, #1f9d55 62%, #178446 100%);
+}
+.niti-sticker[data-sticker="back"] {
+  background: linear-gradient(155deg, #3b76f3 0%, #2563eb 62%, #1d51c9 100%);
+}
+.niti-sticker[data-sticker="right"] {
+  background: linear-gradient(155deg, #e54857 0%, #dc3545 62%, #c02837 100%);
+}
+.niti-sticker[data-sticker="left"] {
+  background: linear-gradient(155deg, #f2833c 0%, #ea7226 62%, #ce5e17 100%);
+}
+
+/* Agent state highlights */
+.niti-cube-scene[data-state="approval"] .niti-cubie-face[data-outer="true"] {
+  border-color: rgba(217, 130, 43, 0.52);
+}
+
+.niti-cube-scene[data-state="verified"] .niti-sticker {
+  box-shadow:
+    inset 0 1px 0 rgba(34, 160, 107, 0.55),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.2),
+    0 0 0 0.5px rgba(34, 160, 107, 0.4);
+}
+
+.niti-cube-scene[data-state="error"] .niti-cubie-face[data-outer="true"] {
+  border-color: rgba(223, 90, 90, 0.55);
+}
+
+@keyframes niti-cube-ambient-float {
+  from {
+    transform: translateY(0px);
+  }
+  to {
+    transform: translateY(-5px);
+  }
+}
+
+.niti-cube-scene[data-paused="true"] *,
+.niti-cube-scene[data-paused="true"] .niti-cube-ambient {
+  animation-play-state: paused !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .niti-cube-scene *,
+  .niti-cube-scene .niti-cube-ambient {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -1,0 +1,219 @@
+/* ==========================================================================
+   Niti Semantic Theme Surfaces
+   Obsidian Anodized Aluminum (default dark) & Warm Archival Paper (light)
+   ========================================================================== */
+
+:root,
+[data-theme="obsidian"] {
+  color-scheme: dark;
+
+  /* Architectural Depth Surfaces */
+  --niti-rail: #090b0f;
+  --niti-canvas: #0b0d11;
+  --bg-canvas: var(--niti-canvas);
+  --niti-surface: #11141b;
+  --niti-surface-elevated: #151820;
+  --niti-surface-hover: #1b1f29;
+  --niti-surface-active: #212633;
+  --niti-ambient-glow: radial-gradient(
+    ellipse 64% 38% at 50% -4%,
+    rgba(232, 226, 214, 0.055) 0%,
+    rgba(52, 199, 155, 0.032) 38%,
+    transparent 74%
+  );
+
+  /* Hairline Dividers & Specular Lighting */
+  --niti-hairline: rgba(255, 255, 255, 0.06);
+  --niti-hairline-strong: rgba(255, 255, 255, 0.1);
+  --niti-specular-top: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+
+  /* Spotlight & Spatial Dock Glass Tokens */
+  --niti-spotlight-border: rgba(255, 255, 255, 0.07);
+  --niti-spotlight-sheen: rgba(255, 255, 255, 0.055);
+  --niti-spotlight-ring: rgba(212, 155, 75, 0.28);
+  --niti-dock-bg: rgba(14, 17, 23, 0.9);
+  --niti-dock-border: rgba(255, 255, 255, 0.1);
+  --niti-dock-shadow:
+    0 22px 54px rgba(0, 0, 0, 0.62), 0 2px 10px rgba(0, 0, 0, 0.35);
+
+  /* Typography */
+  --niti-text-primary: #f2f4f7;
+  --text-primary: var(--niti-text-primary);
+  --niti-text-secondary: #8b94a3;
+  --niti-text-tertiary: #667080;
+
+  /* Color-Theory Editorial Tokens: Sovereign Viridian + Burnished Brass */
+  --accent-viridian: #34c79b;
+  --accent-viridian-soft: rgba(52, 199, 155, 0.13);
+  --accent-viridian-border: rgba(52, 199, 155, 0.34);
+  --accent-brass: #d49b4b;
+  --accent-brass-soft: rgba(212, 155, 75, 0.13);
+  --accent-brass-border: rgba(212, 155, 75, 0.36);
+
+  /* Expressive Editorial Highlight Accents */
+  --niti-highlight-cobalt: #3b82f6;
+  --niti-highlight-cobalt-soft: rgba(59, 130, 246, 0.13);
+  --niti-highlight-cobalt-border: rgba(59, 130, 246, 0.34);
+  --niti-highlight-emerald: #22a06b;
+  --niti-highlight-emerald-soft: rgba(34, 160, 107, 0.13);
+  --niti-highlight-amber: #d9822b;
+  --niti-highlight-amber-soft: rgba(217, 130, 43, 0.14);
+
+  /* Button & Hardware Key Craft Tokens */
+  --niti-btn-primary-bg: #e3e1db;
+  --niti-btn-primary-text: #111318;
+  --niti-btn-primary-border: rgba(255, 255, 255, 0.22);
+  --niti-btn-primary-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+
+  --niti-btn-secondary-bg: rgba(255, 255, 255, 0.035);
+  --niti-btn-secondary-hover: rgba(255, 255, 255, 0.075);
+  --niti-btn-secondary-border: rgba(255, 255, 255, 0.09);
+
+  /* Brand Precision Accent (Sovereign Brass) */
+  --niti-accent: #d49b4b;
+  --niti-accent-ink: #111318;
+  --niti-accent-text: #e3b36d;
+  --niti-accent-soft: rgba(212, 155, 75, 0.12);
+  --niti-accent-border: rgba(212, 155, 75, 0.36);
+
+  /* Brushed Metallic Silver Accent */
+  --niti-silver: #c9d1dc;
+  --niti-silver-soft: rgba(201, 209, 220, 0.08);
+  --niti-silver-border: rgba(201, 209, 220, 0.2);
+
+  /* Semantic Statuses */
+  --niti-verified: #22a06b;
+  --niti-verified-text: #4fd19d;
+  --niti-verified-soft: rgba(34, 160, 107, 0.13);
+  --niti-verified-border: rgba(34, 160, 107, 0.32);
+
+  --niti-approval: #d9822b;
+  --niti-approval-text: #edb866;
+  --niti-approval-soft: rgba(217, 130, 43, 0.13);
+  --niti-approval-border: rgba(217, 130, 43, 0.34);
+
+  --niti-alert: #df5a5a;
+  --niti-alert-text: #ed7d7d;
+  --niti-alert-soft: rgba(223, 90, 90, 0.12);
+  --niti-alert-hover: rgba(223, 90, 90, 0.2);
+  --niti-alert-border: rgba(223, 90, 90, 0.32);
+
+  /* Focus, Overlays & Motion Helpers */
+  --niti-focus-ring: rgba(52, 199, 155, 0.58);
+  --niti-backdrop: rgba(7, 9, 13, 0.72);
+  --niti-shadow-elevated: 0 20px 48px rgba(0, 0, 0, 0.56);
+  --niti-skeleton-base: rgba(255, 255, 255, 0.05);
+  --niti-skeleton-shine: rgba(255, 255, 255, 0.09);
+}
+
+[data-theme="stone"] {
+  color-scheme: light;
+
+  /* Swiss Financial Broadsheet / Warm Archival Paper (Zero Sterile White Glare) */
+  --niti-rail: #e4dfd4;
+  --niti-canvas: #ece8df;
+  --bg-canvas: var(--niti-canvas);
+  --niti-surface: #f7f4ed;
+  --niti-surface-elevated: #fbf9f4;
+  --niti-surface-hover: #ede9df;
+  --niti-surface-active: #e5e0d4;
+  --niti-ambient-glow:
+    radial-gradient(
+      circle at 14% 4%,
+      rgba(14, 107, 88, 0.045) 0%,
+      transparent 48%
+    ),
+    radial-gradient(
+      circle at 86% 6%,
+      rgba(184, 125, 50, 0.045) 0%,
+      transparent 48%
+    );
+
+  /* Hairline Dividers & Multi-Layered Archival Paper Shadow */
+  --niti-hairline: rgba(17, 22, 20, 0.08);
+  --niti-hairline-strong: rgba(17, 22, 20, 0.11);
+  --niti-specular-top:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    0 1px 2px rgba(17, 22, 20, 0.04),
+    0 8px 24px -12px rgba(17, 22, 20, 0.08);
+
+  /* Spotlight & Spatial Dock Glass Tokens */
+  --niti-spotlight-border: rgba(17, 22, 20, 0.11);
+  --niti-spotlight-sheen: rgba(255, 255, 255, 0.65);
+  --niti-spotlight-ring: rgba(184, 125, 50, 0.28);
+  --niti-dock-bg: rgba(247, 244, 237, 0.94);
+  --niti-dock-border: rgba(17, 22, 20, 0.12);
+  --niti-dock-shadow:
+    0 18px 44px rgba(17, 22, 20, 0.12), 0 2px 8px rgba(17, 22, 20, 0.05);
+
+  /* Deep Archival Ink Typography */
+  --niti-text-primary: #111614;
+  --text-primary: var(--niti-text-primary);
+  --niti-text-secondary: #4b5450;
+  --niti-text-tertiary: #6d7672;
+
+  /* Color-Theory Editorial Tokens: Sovereign Viridian + Burnished Brass */
+  --accent-viridian: #0e6b58;
+  --accent-viridian-soft: rgba(14, 107, 88, 0.11);
+  --accent-viridian-border: rgba(14, 107, 88, 0.32);
+  --accent-brass: #b87d32;
+  --accent-brass-soft: rgba(184, 125, 50, 0.12);
+  --accent-brass-border: rgba(184, 125, 50, 0.34);
+
+  /* Expressive Editorial Highlight Accents */
+  --niti-highlight-cobalt: #0e6b58;
+  --niti-highlight-cobalt-soft: rgba(14, 107, 88, 0.11);
+  --niti-highlight-cobalt-border: rgba(14, 107, 88, 0.32);
+  --niti-highlight-emerald: #0e6b58;
+  --niti-highlight-emerald-soft: rgba(14, 107, 88, 0.11);
+  --niti-highlight-amber: #b87d32;
+  --niti-highlight-amber-soft: rgba(184, 125, 50, 0.12);
+
+  /* Button & Hardware Key Craft Tokens */
+  --niti-btn-primary-bg: #111614;
+  --niti-btn-primary-text: #f7f4ed;
+  --niti-btn-primary-border: rgba(17, 22, 20, 0.92);
+  --niti-btn-primary-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+
+  --niti-btn-secondary-bg: rgba(17, 22, 20, 0.035);
+  --niti-btn-secondary-hover: rgba(17, 22, 20, 0.075);
+  --niti-btn-secondary-border: rgba(17, 22, 20, 0.12);
+
+  /* Brand Precision Accent (Burnished Copper-Brass) */
+  --niti-accent: #b87d32;
+  --niti-accent-ink: #fbf9f4;
+  --niti-accent-text: #8c5a1b;
+  --niti-accent-soft: rgba(184, 125, 50, 0.12);
+  --niti-accent-border: rgba(184, 125, 50, 0.34);
+
+  /* Brushed Metallic Silver Accent */
+  --niti-silver: #4b5450;
+  --niti-silver-soft: rgba(75, 84, 80, 0.08);
+  --niti-silver-border: rgba(75, 84, 80, 0.22);
+
+  /* Semantic Statuses */
+  --niti-verified: #0e6b58;
+  --niti-verified-text: #0b5747;
+  --niti-verified-soft: rgba(14, 107, 88, 0.11);
+  --niti-verified-border: rgba(14, 107, 88, 0.32);
+
+  --niti-approval: #b87d32;
+  --niti-approval-text: #8c5a1b;
+  --niti-approval-soft: rgba(184, 125, 50, 0.14);
+  --niti-approval-border: rgba(184, 125, 50, 0.36);
+
+  --niti-alert: #c53d3d;
+  --niti-alert-text: #9c2828;
+  --niti-alert-soft: rgba(197, 61, 61, 0.11);
+  --niti-alert-hover: rgba(197, 61, 61, 0.18);
+  --niti-alert-border: rgba(197, 61, 61, 0.34);
+
+  /* Focus, Overlays & Motion Helpers */
+  --niti-focus-ring: rgba(14, 107, 88, 0.5);
+  --niti-backdrop: rgba(17, 22, 20, 0.28);
+  --niti-shadow-elevated:
+    0 1px 2px rgba(17, 22, 20, 0.05),
+    0 14px 36px -10px rgba(17, 22, 20, 0.14);
+  --niti-skeleton-base: rgba(17, 22, 20, 0.06);
+  --niti-skeleton-shine: rgba(255, 255, 255, 0.65);
+}
