@@ -4,7 +4,9 @@ import { StatusBar } from "../../features/status/StatusBar";
 import { MotionProvider } from "../motion";
 import {
   AppShell,
-  NavRail,
+  CommandPalette,
+  NAV_ITEMS,
+  SpatialDock,
   THEME_STORAGE_KEY,
   TitleBar,
   applyTheme,
@@ -25,29 +27,29 @@ describe("shared/layout", () => {
     expect(readStoredTheme()).toBe("stone");
   });
 
-  it("renders TitleBar breadcrumb, Ctrl+K trigger, theme toggle, and browser fallback", () => {
-    const onCommandTrigger = vi.fn();
-    const onToggleTheme = vi.fn();
+  it("renders streamlined TitleBar breadcrumb, Quick Demo menu, and browser fallback", () => {
+    const onRunSample = vi.fn();
+    const onOpenTally = vi.fn();
 
     render(
       <TitleBar
         sectionLabel="Clients"
-        onCommandTrigger={onCommandTrigger}
-        theme="obsidian"
-        onToggleTheme={onToggleTheme}
+        demoActions={{
+          onRunSample,
+          onOpenTally,
+        }}
       />,
     );
 
+    expect(screen.getByText("Niti")).toBeDefined();
     expect(screen.getByText("Clients")).toBeDefined();
     expect(screen.queryByLabelText("Minimize window")).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: "Focus Command Bar" }));
-    expect(onCommandTrigger).toHaveBeenCalledOnce();
-
+    fireEvent.click(screen.getByRole("button", { name: /Quick Demo/ }));
     fireEvent.click(
-      screen.getByRole("button", { name: "Switch to Warm Stone light theme" }),
+      screen.getByRole("menuitem", { name: "Run Sharma sample (no model)" }),
     );
-    expect(onToggleTheme).toHaveBeenCalledOnce();
+    expect(onRunSample).toHaveBeenCalledOnce();
   });
 
   it("invokes guarded Tauri window controls when enabled", () => {
@@ -56,14 +58,7 @@ describe("shared/layout", () => {
       window as unknown as { __TAURI_INTERNALS__?: { invoke: typeof invoke } }
     ).__TAURI_INTERNALS__ = { invoke };
 
-    render(
-      <TitleBar
-        sectionLabel="Feed"
-        onCommandTrigger={vi.fn()}
-        theme="obsidian"
-        onToggleTheme={vi.fn()}
-      />,
-    );
+    render(<TitleBar sectionLabel="Workbench" />);
 
     fireEvent.click(screen.getByRole("button", { name: "Minimize window" }));
     fireEvent.click(
@@ -85,54 +80,70 @@ describe("shared/layout", () => {
       .__TAURI_INTERNALS__;
   });
 
-  it("renders NavRail cubeSlot, NAV_ITEMS, approval badge, and collapse toggle", () => {
+  it("renders SpatialDock with NAV_ITEMS, docked cubeSlot, RollingNumber approvals badge, Ctrl+K, and theme toggle", () => {
     const onSelectSection = vi.fn();
-    const onToggleCollapse = vi.fn();
+    const onCommandTrigger = vi.fn();
+    const onToggleTheme = vi.fn();
 
     render(
       <MotionProvider>
-        <NavRail
+        <SpatialDock
           activeSection="feed"
           onSelectSection={onSelectSection}
-          collapsed={false}
-          onToggleCollapse={onToggleCollapse}
+          onCommandTrigger={onCommandTrigger}
+          theme="obsidian"
+          onToggleTheme={onToggleTheme}
           approvalsCount={3}
-          cubeSlot={<div data-testid="docked-cube">3D Cube Slot</div>}
+          cubeSlot={<div data-testid="docked-cube">Cube</div>}
         />
       </MotionProvider>,
     );
 
+    expect(NAV_ITEMS.map((item) => item.id)).toEqual([
+      "feed",
+      "approvals",
+      "clients",
+      "audit",
+    ]);
+
     expect(screen.getByTestId("docked-cube")).toBeDefined();
+    expect(screen.getByText("3")).toBeDefined();
+
     fireEvent.click(
       screen.getByRole("button", { name: "Approvals (3 pending)" }),
     );
     expect(onSelectSection).toHaveBeenCalledWith("approvals");
 
     fireEvent.click(
-      screen.getByRole("button", { name: "Collapse navigation rail" }),
+      screen.getByRole("button", { name: "Niti Workbench · Return to Feed" }),
     );
-    expect(onToggleCollapse).toHaveBeenCalledOnce();
+    expect(onSelectSection).toHaveBeenCalledWith("feed");
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Open Command Palette" }),
+    );
+    expect(onCommandTrigger).toHaveBeenCalledOnce();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Switch to Warm Stone light theme" }),
+    );
+    expect(onToggleTheme).toHaveBeenCalledOnce();
   });
 
-  it("renders AppShell with upgraded StatusBar telemetry and clickable approvals count", () => {
+  it("renders AppShell with SpatialDock and StatusBar telemetry triggers", () => {
     const onApprovalsClick = vi.fn();
+    const onRuntimeClick = vi.fn();
     render(
       <MotionProvider>
         <AppShell
-          titleBar={
-            <TitleBar
-              sectionLabel="Feed"
+          titleBar={<TitleBar sectionLabel="Workbench" />}
+          spatialDock={
+            <SpatialDock
+              activeSection="feed"
+              onSelectSection={vi.fn()}
               onCommandTrigger={vi.fn()}
               theme="obsidian"
               onToggleTheme={vi.fn()}
-            />
-          }
-          navRail={
-            <NavRail
-              activeSection="feed"
-              onSelectSection={vi.fn()}
-              collapsed={false}
-              onToggleCollapse={vi.fn()}
             />
           }
           statusBar={
@@ -141,6 +152,7 @@ describe("shared/layout", () => {
               hardware={{ gpu_model: "RTX 2050", total_ram_gb: 16, vram_gb: 4 }}
               pendingApprovals={2}
               onApprovalsClick={onApprovalsClick}
+              onRuntimeClick={onRuntimeClick}
             />
           }
         >
@@ -150,12 +162,85 @@ describe("shared/layout", () => {
     );
 
     expect(screen.getByText("Workspace body")).toBeDefined();
-    expect(screen.getByText("Local Offline Mode")).toBeDefined();
-    expect(screen.getByText(/4 GB VRAM/)).toBeDefined();
+    expect(screen.getByText("Local Mode")).toBeDefined();
+    fireEvent.click(
+      screen.getByRole("button", { name: /Model: qwen3:4b \(4 GB VRAM\)/ }),
+    );
+    expect(onRuntimeClick).toHaveBeenCalledOnce();
 
     fireEvent.click(
       screen.getByRole("button", { name: /Pending Approvals: 2/ }),
     );
     expect(onApprovalsClick).toHaveBeenCalledOnce();
+  });
+
+  it("submits instructions and navigates from CommandPalette", () => {
+    const onSubmitInstruction = vi.fn();
+    const onNavigate = vi.fn();
+    const onClose = vi.fn();
+
+    render(
+      <MotionProvider>
+        <CommandPalette
+          open
+          onClose={onClose}
+          onSubmitInstruction={onSubmitInstruction}
+          onNavigate={onNavigate}
+          onRunSample={vi.fn()}
+          onOpenTally={vi.fn()}
+          onOpenRuntime={vi.fn()}
+          onToggleTheme={vi.fn()}
+        />
+      </MotionProvider>,
+    );
+
+    const input = screen.getByPlaceholderText(/Type an agent instruction/);
+    fireEvent.change(input, { target: { value: "Reconcile Sharma AIS" } });
+    fireEvent.submit(input.closest("form")!);
+
+    expect(onSubmitInstruction).toHaveBeenCalledWith("Reconcile Sharma AIS");
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("supports CommandPalette slash commands, navigation jumps, and Up/Down/Enter keyboard nav", () => {
+    const onSubmitInstruction = vi.fn();
+    const onNavigate = vi.fn();
+    const onClose = vi.fn();
+
+    render(
+      <MotionProvider>
+        <CommandPalette
+          open
+          onClose={onClose}
+          onSubmitInstruction={onSubmitInstruction}
+          onNavigate={onNavigate}
+          onRunSample={vi.fn()}
+          onOpenTally={vi.fn()}
+          onOpenRuntime={vi.fn()}
+          onToggleTheme={vi.fn()}
+        />
+      </MotionProvider>,
+    );
+
+    expect(screen.getByText("/itr-prep")).toBeDefined();
+    expect(screen.getByText("/reconcile-ais")).toBeDefined();
+    expect(screen.getByText("/tally-entry")).toBeDefined();
+    expect(screen.getByText("/client-followup")).toBeDefined();
+    expect(screen.getByText("/tracker-update")).toBeDefined();
+    expect(screen.getByText("Go to Feed")).toBeDefined();
+    expect(screen.getByText("Go to Approvals")).toBeDefined();
+    expect(screen.getByText("Go to Clients")).toBeDefined();
+    expect(screen.getByText("Go to Audit")).toBeDefined();
+
+    const input = screen.getByPlaceholderText(/Type an agent instruction/);
+    fireEvent.change(input, { target: { value: "/reconcile-ais" } });
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    fireEvent.keyDown(input, { key: "ArrowUp" });
+    fireEvent.submit(input.closest("form")!);
+
+    expect(onSubmitInstruction).toHaveBeenCalledWith(
+      "Reconcile Form 16, AIS/TIS, and bank interest statements for client_01",
+    );
+    expect(onClose).toHaveBeenCalledOnce();
   });
 });

@@ -1,6 +1,4 @@
-import { CheckCircle2, Cpu, Lock, ShieldAlert } from "lucide-react";
 import type { Recommendation, StatusInfo } from "../../lib/api";
-import { Badge } from "../../shared/ui";
 import { cn } from "../../shared/ui/cn";
 
 export interface StatusBarProps {
@@ -8,18 +6,19 @@ export interface StatusBarProps {
   hardware?: Recommendation["hardware"] | null;
   pendingApprovals?: number;
   onApprovalsClick?: () => void;
+  onRuntimeClick?: () => void;
 }
 
 function formatHardwareTelemetry(
   hardware: Recommendation["hardware"],
 ): string | null {
   if (hardware.vram_gb !== null && hardware.vram_gb > 0) {
-    return `${hardware.gpu_model ?? "GPU"} · ${hardware.vram_gb} GB VRAM`;
+    return `${hardware.vram_gb} GB VRAM`;
   }
   if (hardware.total_ram_gb > 0) {
-    return `${hardware.gpu_model ?? "CPU"} · ${hardware.total_ram_gb} GB RAM`;
+    return `${hardware.total_ram_gb} GB RAM`;
   }
-  return hardware.gpu_model;
+  return null;
 }
 
 export function StatusBar({
@@ -27,19 +26,19 @@ export function StatusBar({
   hardware = null,
   pendingApprovals = 0,
   onApprovalsClick,
+  onRuntimeClick,
 }: StatusBarProps) {
   if (!status) {
     return (
-      <footer className="font-mono-tabular flex h-7 shrink-0 items-center justify-between gap-4 border-t border-[var(--niti-hairline)] bg-[var(--niti-surface)] px-3 text-[11px] text-[var(--niti-text-secondary)]">
-        <div className="flex items-center gap-2.5">
-          <Badge tone="neutral" dot mono className="h-5 py-0 text-[10px]">
-            Connecting to Niti...
-          </Badge>
+      <footer className="font-mono-tabular relative z-[var(--z-sticky)] flex h-[26px] shrink-0 items-center justify-between gap-4 border-t border-[var(--niti-hairline)] bg-[var(--niti-canvas)]/90 px-4 text-[11px] text-[var(--niti-text-secondary)] backdrop-blur-sm">
+        <div className="flex items-center gap-2">
+          <span
+            aria-hidden="true"
+            className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--niti-text-tertiary)]"
+          />
+          <span>Connecting to Niti...</span>
         </div>
-        <span className="inline-flex items-center gap-1 text-[10px] text-[var(--niti-text-tertiary)]">
-          <Lock size={10} strokeWidth={1.5} aria-hidden="true" />
-          <span>Local Offline Mode</span>
-        </span>
+        <span className="text-[var(--niti-text-tertiary)]">Local Mode</span>
       </footer>
     );
   }
@@ -49,61 +48,69 @@ export function StatusBar({
     status.outbox_pending > 0
       ? `Offline · ${status.outbox_pending} in outbox`
       : "Offline";
+  const modelText = hardwareLabel
+    ? `Model: ${status.model} (${hardwareLabel})`
+    : `Model: ${status.model}`;
 
   return (
-    <footer className="font-mono-tabular flex h-7 shrink-0 items-center justify-between gap-4 overflow-x-auto border-t border-[var(--niti-hairline)] bg-[var(--niti-surface)] px-3 text-[11px] text-[var(--niti-text-secondary)]">
-      <div className="flex shrink-0 items-center gap-2.5">
-        {status.online ? (
-          <Badge tone="verified" dot mono className="h-5 py-0 text-[10px]">
-            Online
-          </Badge>
-        ) : (
-          <Badge tone="approval" dot mono className="h-5 py-0 text-[10px]">
-            {offlineLabel}
-          </Badge>
-        )}
-
+    <footer className="font-mono-tabular relative z-[var(--z-sticky)] flex h-[26px] shrink-0 items-center justify-between gap-4 overflow-x-auto border-t border-[var(--niti-hairline)] bg-[var(--niti-canvas)]/90 px-4 text-[11px] text-[var(--niti-text-secondary)] backdrop-blur-sm">
+      <div className="flex shrink-0 items-center gap-2">
         <span
-          aria-label="Local Offline Mode"
-          className="hidden items-center gap-1 rounded-[var(--radius-xs)] border border-[var(--niti-hairline)] bg-[var(--niti-surface-elevated)] px-1.5 py-0.5 text-[10px] text-[var(--niti-text-secondary)] sm:inline-flex"
-        >
-          <Lock size={10} strokeWidth={1.5} aria-hidden="true" />
-          <span>Local Offline Mode</span>
+          aria-hidden="true"
+          className={cn(
+            "h-1.5 w-1.5 shrink-0 rounded-full",
+            status.online
+              ? "bg-[var(--niti-verified)]"
+              : "bg-[var(--niti-approval)]",
+          )}
+        />
+        {status.online ? (
+          <span className="text-[var(--niti-text-primary)]">Online</span>
+        ) : (
+          <span className="text-[var(--niti-approval-text)]">
+            {offlineLabel}
+          </span>
+        )}
+        <span aria-hidden="true" className="text-[var(--niti-text-tertiary)]">
+          ·
+        </span>
+        <span className="hidden text-[var(--niti-text-tertiary)] sm:inline">
+          Local Mode
         </span>
       </div>
 
       <div className="flex shrink-0 items-center gap-3">
-        <span className="inline-flex items-center gap-1.5 text-[var(--niti-text-secondary)]">
-          <Cpu size={11} strokeWidth={1.5} aria-hidden="true" />
-          <span>Model: {status.model}</span>
-        </span>
+        {onRuntimeClick ? (
+          <button
+            type="button"
+            onClick={onRuntimeClick}
+            className="cursor-pointer text-[var(--niti-text-secondary)] transition-colors duration-150 hover:text-[var(--niti-text-primary)] focus-visible:ring-2 focus-visible:ring-[var(--niti-focus-ring)] focus-visible:outline-none"
+          >
+            {modelText}
+          </button>
+        ) : (
+          <span className="text-[var(--niti-text-secondary)]">{modelText}</span>
+        )}
 
-        {hardwareLabel ? (
-          <span className="hidden border-l border-[var(--niti-hairline)] pl-3 text-[var(--niti-text-tertiary)] md:inline">
-            {hardwareLabel}
-          </span>
-        ) : null}
+        <span aria-hidden="true" className="text-[var(--niti-text-tertiary)]">
+          ·
+        </span>
 
         <button
           type="button"
           onClick={onApprovalsClick}
           disabled={!onApprovalsClick}
           className={cn(
-            "inline-flex h-5 items-center gap-1.5 rounded-[var(--radius-xs)] border px-2 text-[10px] font-medium transition-colors duration-150",
+            "inline-flex items-center gap-1.5 transition-colors duration-150",
             "focus-visible:ring-2 focus-visible:ring-[var(--niti-focus-ring)] focus-visible:outline-none",
             onApprovalsClick
-              ? "cursor-pointer hover:border-[var(--niti-hairline-strong)]"
+              ? "cursor-pointer hover:text-[var(--niti-text-primary)]"
               : "cursor-default",
             pendingApprovals > 0
-              ? "border-[var(--niti-approval-border)] bg-[var(--niti-approval-soft)] text-[var(--niti-approval-text)]"
-              : "border-[var(--niti-hairline)] bg-[var(--niti-surface-elevated)] text-[var(--niti-text-secondary)]",
+              ? "text-[var(--niti-approval-text)]"
+              : "text-[var(--niti-text-secondary)]",
           )}
         >
-          {pendingApprovals > 0 ? (
-            <ShieldAlert size={11} strokeWidth={1.5} aria-hidden="true" />
-          ) : (
-            <CheckCircle2 size={11} strokeWidth={1.5} aria-hidden="true" />
-          )}
           <span>Pending Approvals: {pendingApprovals}</span>
         </button>
       </div>

@@ -1,35 +1,77 @@
-import { Minus, Moon, Square, Sun, Terminal, X } from "lucide-react";
-import { Kbd } from "../ui";
+import {
+  ChevronDown,
+  Download,
+  FileSpreadsheet,
+  Minus,
+  Monitor,
+  Play,
+  Square,
+  X,
+} from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { cn } from "../ui/cn";
 import {
   closeWindow,
   isTauriRuntime,
   minimizeWindow,
   toggleMaximizeWindow,
 } from "./tauriWindow";
-import type { ThemeMode } from "./theme";
+
+export interface TitleBarDemoActions {
+  busy?: boolean;
+  tallyOpening?: boolean;
+  workbookReady?: boolean;
+  workbookHref?: string;
+  onRunSample: () => void;
+  onOpenTally: () => void;
+}
 
 export interface TitleBarProps {
   sectionLabel: string;
-  onCommandTrigger: () => void;
-  theme: ThemeMode;
-  onToggleTheme: () => void;
+  demoActions?: TitleBarDemoActions;
   showWindowControls?: boolean;
 }
 
 export function TitleBar({
   sectionLabel,
-  onCommandTrigger,
-  theme,
-  onToggleTheme,
+  demoActions,
   showWindowControls,
 }: TitleBarProps) {
   const renderWindowControls = showWindowControls ?? isTauriRuntime();
-  const isObsidian = theme === "obsidian";
+  const [demoMenuOpen, setDemoMenuOpen] = useState(false);
+  const demoMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!demoMenuOpen) return;
+
+    function handlePointerDown(event: MouseEvent) {
+      if (
+        demoMenuRef.current &&
+        event.target instanceof Node &&
+        !demoMenuRef.current.contains(event.target)
+      ) {
+        setDemoMenuOpen(false);
+      }
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setDemoMenuOpen(false);
+      }
+    }
+
+    window.addEventListener("mousedown", handlePointerDown);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("mousedown", handlePointerDown);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [demoMenuOpen]);
 
   return (
     <header
       data-tauri-drag-region=""
-      className="flex h-9 shrink-0 items-center justify-between gap-3 border-b border-[var(--niti-hairline)] bg-[var(--niti-surface)] px-3 select-none"
+      className="relative z-[var(--z-popover)] flex h-11 shrink-0 items-center justify-between gap-4 bg-transparent px-5 select-none"
     >
       <div
         data-tauri-drag-region=""
@@ -37,14 +79,7 @@ export function TitleBar({
       >
         <span
           data-tauri-drag-region=""
-          className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-[var(--radius-xs)] border border-[var(--niti-accent-border)] bg-[var(--niti-accent-soft)] text-[10px] font-semibold text-[var(--niti-accent-text)]"
-          aria-hidden="true"
-        >
-          N
-        </span>
-        <span
-          data-tauri-drag-region=""
-          className="font-semibold tracking-[-0.01em] text-[var(--niti-text-primary)]"
+          className="text-[13px] font-semibold tracking-[-0.02em] text-[var(--niti-text-primary)]"
         >
           Niti
         </span>
@@ -57,63 +92,107 @@ export function TitleBar({
         </span>
         <span
           data-tauri-drag-region=""
-          className="hidden text-[var(--niti-text-secondary)] sm:inline"
-        >
-          Workstation
-        </span>
-        <span
-          data-tauri-drag-region=""
-          className="hidden text-[var(--niti-text-tertiary)] sm:inline"
-          aria-hidden="true"
-        >
-          /
-        </span>
-        <span
-          data-tauri-drag-region=""
-          className="truncate font-medium text-[var(--niti-text-primary)]"
+          className="truncate text-[var(--niti-text-secondary)]"
         >
           {sectionLabel}
         </span>
       </div>
 
-      <div className="flex items-center gap-2">
-        <button
-          type="button"
-          onClick={onCommandTrigger}
-          aria-label="Focus Command Bar"
-          className="inline-flex h-6 cursor-pointer items-center gap-2 rounded-full border border-[var(--niti-hairline)] bg-[var(--niti-surface-elevated)] px-2.5 text-[11px] font-medium text-[var(--niti-text-secondary)] shadow-[var(--niti-specular-top)] transition-[border-color,color,background-color] duration-150 hover:border-[var(--niti-hairline-strong)] hover:text-[var(--niti-text-primary)] focus-visible:ring-2 focus-visible:ring-[var(--niti-focus-ring)] focus-visible:outline-none active:scale-[0.98]"
-        >
-          <Terminal size={12} strokeWidth={1.5} aria-hidden="true" />
-          <span>Command</span>
-          <Kbd size="sm">Ctrl K</Kbd>
-        </button>
+      <div className="flex items-center gap-1.5">
+        {demoActions ? (
+          <div ref={demoMenuRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setDemoMenuOpen((prev) => !prev)}
+              aria-haspopup="menu"
+              aria-expanded={demoMenuOpen}
+              className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-xs font-medium text-[var(--niti-text-secondary)] transition-colors duration-150 hover:bg-[var(--niti-btn-secondary-bg)] hover:text-[var(--niti-text-primary)] focus-visible:ring-2 focus-visible:ring-[var(--niti-focus-ring)] focus-visible:outline-none"
+            >
+              <Play size={11} strokeWidth={1.5} aria-hidden="true" />
+              <span>Quick Demo</span>
+              <ChevronDown
+                size={12}
+                strokeWidth={1.5}
+                aria-hidden="true"
+                className={cn(
+                  "transition-transform duration-150",
+                  demoMenuOpen && "rotate-180",
+                )}
+              />
+            </button>
 
-        <button
-          type="button"
-          onClick={onToggleTheme}
-          aria-label={
-            isObsidian
-              ? "Switch to Warm Stone light theme"
-              : "Switch to Obsidian dark theme"
-          }
-          title={
-            isObsidian ? "Warm Stone (Daytime)" : "Obsidian Graphite (Dark)"
-          }
-          className="inline-flex h-6 cursor-pointer items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--niti-hairline)] bg-[var(--niti-surface-elevated)] px-2 text-[11px] font-medium text-[var(--niti-text-secondary)] shadow-[var(--niti-specular-top)] transition-[border-color,color,background-color] duration-150 hover:border-[var(--niti-hairline-strong)] hover:text-[var(--niti-text-primary)] focus-visible:ring-2 focus-visible:ring-[var(--niti-focus-ring)] focus-visible:outline-none active:scale-[0.98]"
-        >
-          {isObsidian ? (
-            <Sun size={13} strokeWidth={1.5} aria-hidden="true" />
-          ) : (
-            <Moon size={13} strokeWidth={1.5} aria-hidden="true" />
-          )}
-          <span className="hidden md:inline">
-            {isObsidian ? "Stone" : "Obsidian"}
-          </span>
-        </button>
+            {demoMenuOpen ? (
+              <div
+                role="menu"
+                aria-label="Quick Demo actions"
+                className="absolute top-full right-0 z-[var(--z-popover)] mt-1.5 w-64 rounded-[var(--radius-lg)] border border-[var(--niti-hairline-strong)] bg-[var(--niti-surface-elevated)] p-1.5 shadow-[var(--niti-specular-top),var(--niti-shadow-elevated)]"
+              >
+                <button
+                  type="button"
+                  role="menuitem"
+                  disabled={demoActions.busy}
+                  onClick={() => {
+                    setDemoMenuOpen(false);
+                    demoActions.onRunSample();
+                  }}
+                  className="flex w-full cursor-pointer items-center gap-2.5 rounded-[var(--radius-sm)] px-2.5 py-2 text-left text-xs font-medium text-[var(--niti-text-primary)] transition-colors hover:bg-[var(--niti-surface-hover)] disabled:pointer-events-none disabled:opacity-50"
+                >
+                  <FileSpreadsheet
+                    size={14}
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                    className="shrink-0 text-[var(--niti-accent)]"
+                  />
+                  <span>Run Sharma sample (no model)</span>
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  disabled={demoActions.busy}
+                  onClick={() => {
+                    setDemoMenuOpen(false);
+                    demoActions.onOpenTally();
+                  }}
+                  className="flex w-full cursor-pointer items-center gap-2.5 rounded-[var(--radius-sm)] px-2.5 py-2 text-left text-xs font-medium text-[var(--niti-text-primary)] transition-colors hover:bg-[var(--niti-surface-hover)] disabled:pointer-events-none disabled:opacity-50"
+                >
+                  <Monitor
+                    size={14}
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                    className="shrink-0 text-[var(--niti-silver)]"
+                  />
+                  <span>
+                    {demoActions.tallyOpening
+                      ? "Opening Tally form…"
+                      : "Open Ledger Creation in Tally"}
+                  </span>
+                </button>
+
+                {demoActions.workbookReady && demoActions.workbookHref ? (
+                  <a
+                    role="menuitem"
+                    href={demoActions.workbookHref}
+                    onClick={() => setDemoMenuOpen(false)}
+                    className="mt-1 flex w-full items-center gap-2.5 rounded-[var(--radius-sm)] border-t border-[var(--niti-hairline)] px-2.5 pt-2.5 pb-2 text-xs font-medium text-[var(--niti-accent-text)] transition-colors hover:bg-[var(--niti-surface-hover)]"
+                  >
+                    <Download
+                      size={14}
+                      strokeWidth={1.5}
+                      aria-hidden="true"
+                      className="shrink-0"
+                    />
+                    <span>Download draft workbook</span>
+                  </a>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+        ) : null}
 
         {renderWindowControls ? (
           <div
-            className="ml-1 flex items-center gap-0.5 border-l border-[var(--niti-hairline)] pl-1.5"
+            className="ml-1 flex items-center gap-0.5 pl-1.5"
             aria-label="Window controls"
           >
             <button

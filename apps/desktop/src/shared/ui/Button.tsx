@@ -15,25 +15,25 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    "border-[var(--niti-accent-border)] bg-[var(--niti-accent)] text-[var(--niti-accent-ink)] shadow-[var(--niti-specular-top)] hover:brightness-105",
+    "border-[var(--niti-btn-primary-border)] bg-[var(--niti-btn-primary-bg)] text-[var(--niti-btn-primary-text)] shadow-[var(--niti-btn-primary-shadow)] hover:brightness-95",
   secondary:
-    "border-[var(--niti-hairline-strong)] bg-[var(--niti-surface-elevated)] text-[var(--niti-text-primary)] shadow-[var(--niti-specular-top)] hover:bg-[var(--niti-surface-hover)]",
+    "border-[var(--niti-btn-secondary-border)] bg-[var(--niti-btn-secondary-bg)] text-[var(--niti-text-primary)] shadow-[var(--niti-specular-top)] hover:bg-[var(--niti-btn-secondary-hover)]",
   ghost:
-    "border-transparent bg-transparent text-[var(--niti-text-secondary)] hover:border-[var(--niti-hairline)] hover:bg-[var(--niti-surface-hover)] hover:text-[var(--niti-text-primary)]",
+    "border-transparent bg-transparent text-[var(--niti-text-secondary)] hover:border-[var(--niti-hairline)] hover:bg-[var(--niti-btn-secondary-bg)] hover:text-[var(--niti-text-primary)]",
   danger:
     "border-[var(--niti-alert-border)] bg-[var(--niti-alert-soft)] text-[var(--niti-alert-text)] hover:bg-[var(--niti-alert-hover)]",
   icon:
-    "border-[var(--niti-hairline)] bg-[var(--niti-surface)] text-[var(--niti-text-secondary)] shadow-[var(--niti-specular-top)] hover:border-[var(--niti-hairline-strong)] hover:bg-[var(--niti-surface-hover)] hover:text-[var(--niti-text-primary)]",
+    "border-[var(--niti-hairline)] bg-[var(--niti-btn-secondary-bg)] text-[var(--niti-text-secondary)] shadow-[var(--niti-specular-top)] hover:border-[var(--niti-hairline-strong)] hover:bg-[var(--niti-btn-secondary-hover)] hover:text-[var(--niti-text-primary)]",
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  sm: "h-8 px-2.5 text-xs gap-1.5 rounded-[var(--radius-sm)]",
-  md: "h-9 px-3.5 text-sm gap-2 rounded-[var(--radius-md)]",
+  sm: "h-7 px-2.5 text-xs gap-1.5 rounded-[var(--radius-sm)]",
+  md: "h-[34px] px-3.5 text-[13px] gap-2 rounded-[var(--radius-md)]",
 };
 
 const ICON_SIZE_CLASSES: Record<ButtonSize, string> = {
-  sm: "h-8 w-8 p-0 rounded-[var(--radius-sm)]",
-  md: "h-9 w-9 p-0 rounded-[var(--radius-md)]",
+  sm: "h-7 w-7 p-0 rounded-[var(--radius-sm)]",
+  md: "h-[34px] w-[34px] p-0 rounded-[var(--radius-md)]",
 };
 
 export function Button({
@@ -70,7 +70,7 @@ export function Button({
     >
       {loading ? (
         <Loader2
-          size={size === "sm" ? 13 : 15}
+          size={size === "sm" ? 13 : 14}
           strokeWidth={1.5}
           className="animate-spin"
           aria-hidden="true"
