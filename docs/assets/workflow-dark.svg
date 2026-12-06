@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="260" viewBox="0 0 1120 260" role="img" aria-label="Deterministic ITR reconciliation pipeline from Form 16, AIS, and bank PDFs through pure Python compute to flagged Excel draft workbooks">
+  <defs>
+    <marker id="w-arr-d" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1 L 9 5 L 1 9 z" fill="#32b888"/>
+    </marker>
+    <marker id="w-arr-a-d" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1 L 9 5 L 1 9 z" fill="#d4a352"/>
+    </marker>
+    <pattern id="w-ht-d" width="16" height="16" patternUnits="userSpaceOnUse">
+      <circle cx="8" cy="8" r="0.9" fill="#32b888" fill-opacity="0.08"/>
+    </pattern>
+  </defs>
+
+  <rect x="0.5" y="0.5" width="1119" height="259" rx="14" fill="#0d1117" stroke="#30363d"/>
+  <rect x="1" y="1" width="1118" height="258" rx="13.5" fill="url(#w-ht-d)"/>
+
+  <!-- CAD Registration Corner Ticks -->
+  <g stroke="#30363d" stroke-width="1.2" fill="none">
+    <path d="M 14 26 V 14 H 26"/>
+    <path d="M 1106 26 V 14 H 1094"/>
+    <path d="M 14 234 V 246 H 26"/>
+    <path d="M 1106 234 V 246 H 1094"/>
+  </g>
+
+  <!-- Stage 1: Inputs (x: 32..342) -->
+  <rect x="32" y="28" width="310" height="204" rx="10" fill="#161b22" stroke="#30363d"/>
+  <g font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+    <circle cx="54" cy="50" r="2.8" fill="#818cf8"/>
+    <text x="64" y="53.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="600" letter-spacing="1.1" fill="#a5b4fc">01 / LOCAL DOCUMENT INGEST</text>
+    <text x="52" y="79" font-size="14" font-weight="600" fill="#e6edf3">Maildir &amp; Source PDFs</text>
+
+    <rect x="52" y="96" width="270" height="32" rx="6" fill="#0d1117" stroke="#30363d"/>
+    <text x="66" y="116" font-size="11.5" fill="#9fb0c3">Employer Form 16 Part B (TDS)</text>
+
+    <rect x="52" y="136" width="270" height="32" rx="6" fill="#0d1117" stroke="#30363d"/>
+    <text x="66" y="156" font-size="11.5" fill="#9fb0c3">ITD AIS / TIS JSON &amp; PDF</text>
+
+    <rect x="52" y="176" width="270" height="32" rx="6" fill="#0d1117" stroke="#30363d"/>
+    <text x="66" y="196" font-size="11.5" fill="#9fb0c3">Bank Savings &amp; FD Statements</text>
+  </g>
+
+  <!-- Connector 1 -> 2 -->
+  <path d="M 344 130 H 396" fill="none" stroke="#32b888" stroke-width="1.8" marker-end="url(#w-arr-d)"/>
+
+  <!-- Stage 2: Pure Python Engine (x: 400..720) -->
+  <rect x="400" y="28" width="320" height="204" rx="10" fill="#0c291e" fill-opacity="0.48" stroke="#32b888" stroke-opacity="0.8"/>
+  <line x1="418" y1="28.8" x2="702" y2="28.8" stroke="#32b888" stroke-width="1.5" stroke-opacity="0.75"/>
+  <g font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+    <circle cx="422" cy="50" r="2.8" fill="#32b888"/>
+    <text x="432" y="53.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="600" letter-spacing="1.1" fill="#6ee7b7">02 / PURE PYTHON (ADR-0004)</text>
+    <text x="420" y="79" font-size="14" font-weight="600" fill="#e6edf3">Deterministic Reconcile &amp; Tax</text>
+
+    <rect x="420" y="96" width="280" height="44" rx="6" fill="#0d1117" stroke="#32b888" stroke-opacity="0.65"/>
+    <text x="434" y="115" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#6ee7b7">tax.reconcile()</text>
+    <text x="434" y="131" font-size="10.5" fill="#8b949e">Cross-checks every head across 3 sources</text>
+
+    <rect x="420" y="148" width="280" height="44" rx="6" fill="#0d1117" stroke="#32b888" stroke-opacity="0.65"/>
+    <text x="434" y="167" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#6ee7b7">tax.compute(FY2025-26.yaml)</text>
+    <text x="434" y="183" font-size="10.5" fill="#8b949e">Old vs. New slabs · rebate · 0 LLM math</text>
+
+    <text x="420" y="214" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="600" fill="#32b888">100% tested fields · 0.2 s per client</text>
+  </g>
+
+  <!-- Connector 2 -> 3 -->
+  <path d="M 722 130 H 774" fill="none" stroke="#d4a352" stroke-width="1.8" marker-end="url(#w-arr-a-d)"/>
+
+  <!-- Stage 3: Deliverables (x: 778..1088) -->
+  <rect x="778" y="28" width="310" height="204" rx="10" fill="#161b22" stroke="#d4a352" stroke-opacity="0.6"/>
+  <line x1="796" y1="28.8" x2="1070" y2="28.8" stroke="#d4a352" stroke-width="1.5" stroke-opacity="0.7"/>
+  <g font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+    <circle cx="800" cy="50" r="2.8" fill="#d4a352"/>
+    <text x="810" y="53.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="600" letter-spacing="1.1" fill="#d4a352">03 / CA REVIEW DELIVERABLES</text>
+    <text x="798" y="79" font-size="14" font-weight="600" fill="#e6edf3">Workbook, Queue &amp; Tracker</text>
+
+    <rect x="798" y="96" width="270" height="46" rx="6" fill="#2a1d0b" fill-opacity="0.7" stroke="#d4a352" stroke-opacity="0.8"/>
+    <text x="812" y="115" font-size="11.5" font-weight="700" fill="#fcd34d">+₹14,200 AIS Interest Flagged</text>
+    <text x="812" y="132" font-size="10.5" fill="#9fb0c3">client_01_computation.xlsx · DRAFT REVIEW</text>
+
+    <rect x="798" y="150" width="270" height="28" rx="6" fill="#0d1117" stroke="#30363d"/>
+    <text x="812" y="168" font-size="11" fill="#9fb0c3">Email draft staged in Approval Queue</text>
+
+    <rect x="798" y="186" width="270" height="28" rx="6" fill="#0d1117" stroke="#30363d"/>
+    <text x="812" y="204" font-size="11" fill="#9fb0c3">Follow-up .ics + SQLite tracker updated</text>
+  </g>
+</svg>

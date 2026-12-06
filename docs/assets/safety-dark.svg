@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="270" viewBox="0 0 1120 270" role="img" aria-label="Niti policy engine classification matrix and checkpointed TallyPrime vision loop with Esc x2 kill switch">
+  <defs>
+    <marker id="s-arr-d" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1 L 9 5 L 1 9 z" fill="#d4a352"/>
+    </marker>
+    <pattern id="s-ht-d" width="16" height="16" patternUnits="userSpaceOnUse">
+      <circle cx="8" cy="8" r="0.9" fill="#d4a352" fill-opacity="0.07"/>
+    </pattern>
+  </defs>
+
+  <rect x="0.5" y="0.5" width="1119" height="269" rx="14" fill="#0d1117" stroke="#30363d"/>
+  <rect x="1" y="1" width="1118" height="268" rx="13.5" fill="url(#s-ht-d)"/>
+
+  <!-- CAD Registration Corner Ticks -->
+  <g stroke="#30363d" stroke-width="1.2" fill="none">
+    <path d="M 14 26 V 14 H 26"/>
+    <path d="M 1106 26 V 14 H 1094"/>
+    <path d="M 14 244 V 256 H 26"/>
+    <path d="M 1106 244 V 256 H 1094"/>
+  </g>
+
+  <!-- Left Half: config/policy.yaml Action Boundary -->
+  <rect x="28" y="24" width="518" height="222" rx="10" fill="#161b22" stroke="#d4a352" stroke-opacity="0.6"/>
+  <line x1="46" y1="24.8" x2="528" y2="24.8" stroke="#d4a352" stroke-width="1.5" stroke-opacity="0.7"/>
+  <g font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+    <circle cx="50" cy="46" r="2.8" fill="#d4a352"/>
+    <text x="60" y="49.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="600" letter-spacing="1.1" fill="#d4a352">POLICY ENGINE / CONFIG/POLICY.YAML</text>
+    <text x="48" y="73" font-size="14" font-weight="600" fill="#e6edf3">Every Tool Call Classified Before Execution</text>
+
+    <!-- Auto row -->
+    <rect x="48" y="90" width="478" height="42" rx="6" fill="#0c291e" fill-opacity="0.45" stroke="#32b888" stroke-opacity="0.7"/>
+    <rect x="60" y="101" width="96" height="20" rx="4" fill="#136f50"/>
+    <text x="108" y="114.5" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="600" fill="#e6edf3">AUTO RUN</text>
+    <text x="168" y="115" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#e6edf3">mail · pdf · tax · excel · calendar · tracker</text>
+
+    <!-- Needs Approval row -->
+    <rect x="48" y="140" width="478" height="42" rx="6" fill="#2a1d0b" fill-opacity="0.55" stroke="#d4a352" stroke-opacity="0.8"/>
+    <rect x="60" y="151" width="96" height="20" rx="4" fill="#6b4413"/>
+    <text x="108" y="164.5" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="600" fill="#fcd34d">HUMAN GATE</text>
+    <text x="168" y="165" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#e6edf3">outbox.queue_email · vision.* · (unlisted)</text>
+
+    <!-- Forbidden row -->
+    <rect x="48" y="190" width="478" height="42" rx="6" fill="#2c1215" fill-opacity="0.65" stroke="#b91c1c" stroke-opacity="0.8"/>
+    <rect x="60" y="201" width="96" height="20" rx="4" fill="#7f1d1d"/>
+    <text x="108" y="214.5" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="600" fill="#fca5a5">FORBIDDEN</text>
+    <text x="168" y="215" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#fecaca">file.delete · tax.file_return · outbox.send_direct</text>
+  </g>
+
+  <!-- Right Half: Tally Vision Loop & Kill Switch -->
+  <rect x="568" y="24" width="524" height="222" rx="10" fill="#161b22" stroke="#30363d"/>
+  <g font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+    <circle cx="590" cy="46" r="2.8" fill="#818cf8"/>
+    <text x="600" y="49.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="600" letter-spacing="1.1" fill="#a5b4fc">VISION OPERATOR / ADR-0006</text>
+    <text x="588" y="73" font-size="14" font-weight="600" fill="#e6edf3">Pre-Approved TallyPrime Automation Loop</text>
+
+    <!-- Step 1 -->
+    <rect x="588" y="92" width="142" height="72" rx="7" fill="#0d1117" stroke="#d4a352" stroke-opacity="0.8"/>
+    <text x="602" y="114" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="600" fill="#d4a352">1. APPROVE FLOW</text>
+    <text x="602" y="133" font-size="11.5" font-weight="600" fill="#e6edf3">Single Gate</text>
+    <text x="602" y="150" font-size="10" fill="#8b949e">Sub-goals + values</text>
+
+    <path d="M 732 128 H 754" fill="none" stroke="#d4a352" stroke-width="1.5" marker-end="url(#s-arr-d)"/>
+
+    <!-- Step 2 -->
+    <rect x="758" y="92" width="148" height="72" rx="7" fill="#0d1117" stroke="#6366f1" stroke-opacity="0.8"/>
+    <text x="772" y="114" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="600" fill="#a5b4fc">2. PERCEIVE &amp; ACT</text>
+    <text x="772" y="133" font-size="11.5" font-weight="600" fill="#e6edf3">1 JSON Action</text>
+    <text x="772" y="150" font-size="10" fill="#8b949e">qwen2.5vl:3b + budget</text>
+
+    <path d="M 908 128 H 930" fill="none" stroke="#d4a352" stroke-width="1.5" marker-end="url(#s-arr-d)"/>
+
+    <!-- Step 3 -->
+    <rect x="934" y="92" width="138" height="72" rx="7" fill="#0d1117" stroke="#32b888" stroke-opacity="0.75"/>
+    <text x="948" y="114" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="600" fill="#32b888">3. VERIFY &amp; LOG</text>
+    <text x="948" y="133" font-size="11.5" font-weight="600" fill="#e6edf3">OpenCV Gate</text>
+    <text x="948" y="150" font-size="10" fill="#8b949e">Screenshot SHA-256</text>
+
+    <!-- Bottom Guardrails Strip -->
+    <rect x="588" y="182" width="484" height="48" rx="7" fill="#2a1d0b" fill-opacity="0.48" stroke="#d4a352" stroke-opacity="0.75"/>
+    <text x="604" y="203" font-size="11" font-weight="700" fill="#fcd34d">Safety Stops:</text>
+    <text x="688" y="203" font-size="11" fill="#e6edf3">Press Esc twice anytime for instant hardware halt.</text>
+    <text x="604" y="220" font-size="10" fill="#9fb0c3">Failed checkpoints trigger Esc recovery and hand back control cleanly.</text>
+  </g>
+</svg>

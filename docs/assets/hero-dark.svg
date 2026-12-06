@@ -1,0 +1,141 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="296" viewBox="0 0 1120 296" role="img" aria-label="Niti workstation hero featuring interactive 3D Rubik's cube motif, CAD isometric wireframe, and Sovereign Viridian plus Burnished Brass typography">
+  <defs>
+    <radialGradient id="hero-glow-d" cx="0.78" cy="0.5" r="0.38">
+      <stop offset="0" stop-color="#32b888" stop-opacity="0.14"/>
+      <stop offset="0.55" stop-color="#d4a352" stop-opacity="0.06"/>
+      <stop offset="1" stop-color="#0d1117" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="horizon-d" cx="0.5" cy="1.05" r="0.55">
+      <stop offset="0" stop-color="#32b888" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#0d1117" stop-opacity="0"/>
+    </radialGradient>
+    <!-- Halftone wave pattern mirroring Niti landing page InteractiveGridBackground -->
+    <pattern id="halftone-d" width="16" height="16" patternUnits="userSpaceOnUse">
+      <circle cx="8" cy="8" r="1.05" fill="#32b888" fill-opacity="0.14"/>
+    </pattern>
+    <linearGradient id="halftone-mask-grad-d" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#000000" stop-opacity="0.1"/>
+      <stop offset="0.6" stop-color="#000000" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0.95"/>
+    </linearGradient>
+    <mask id="halftone-mask-d">
+      <rect width="1120" height="296" fill="url(#halftone-mask-grad-d)"/>
+    </mask>
+  </defs>
+
+  <!-- Canvas (#0d1117 Void) -->
+  <rect x="0.5" y="0.5" width="1119" height="295" rx="14" fill="#0d1117" stroke="#30363d"/>
+  <rect x="1" y="1" width="1118" height="294" rx="13.5" fill="url(#horizon-d)"/>
+  <rect x="1" y="1" width="1118" height="294" rx="13.5" fill="url(#halftone-d)" mask="url(#halftone-mask-d)"/>
+  <rect x="1" y="1" width="1118" height="294" rx="13.5" fill="url(#hero-glow-d)"/>
+
+  <!-- Top left & bottom right CAD corner registration ticks (SpotlightCard aesthetic) -->
+  <g stroke="#30363d" stroke-width="1.25" fill="none">
+    <path d="M 18 32 V 18 H 32"/>
+    <path d="M 1102 32 V 18 H 1088"/>
+    <path d="M 18 264 V 278 H 32"/>
+    <path d="M 1102 264 V 278 H 1088"/>
+  </g>
+
+  <!-- Left CAD architectural ruler (mirrors DockingBlueprintRunway left rail) -->
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" fill="#6e7681">
+    <text x="28" y="64">CAD · 240</text>
+    <line x1="34" y1="80" x2="34" y2="212" stroke="#30363d" stroke-width="1"/>
+    <line x1="34" y1="80" x2="41" y2="80" stroke="#30363d"/>
+    <line x1="34" y1="113" x2="40" y2="113" stroke="#30363d"/>
+    <line x1="34" y1="146" x2="41" y2="146" stroke="#30363d"/>
+    <line x1="34" y1="179" x2="40" y2="179" stroke="#30363d"/>
+    <line x1="34" y1="212" x2="41" y2="212" stroke="#30363d"/>
+    <circle cx="34" cy="146" r="2.8" fill="#d4a352"/>
+    <text x="28" y="232">READY</text>
+  </g>
+
+  <!-- Main Left Typography Cluster -->
+  <g font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+    <!-- Eyebrow dot pill matching WelcomePage "00 / LOCAL CA WORKSTATION" -->
+    <circle cx="96" cy="56" r="3" fill="#32b888"/>
+    <text x="106" y="59.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="600" letter-spacing="1.4" fill="#32b888">00 / LOCAL CA WORKSTATION</text>
+
+    <!-- Wordmark + Devanagari Lockup -->
+    <text x="92" y="114" font-size="50" font-weight="700" letter-spacing="6" fill="#e6edf3">NITI</text>
+    <text x="242" y="112" font-size="25" font-weight="600" fill="#d4a352">नीति</text>
+    <line x1="306" y1="82" x2="306" y2="114" stroke="#30363d" stroke-width="1.25"/>
+    <text x="322" y="104" font-size="11.5" font-weight="600" letter-spacing="1.8" fill="#8b949e">POLICY · PRINCIPLE</text>
+
+    <!-- Editorial Headline matching WelcomePage mixed weight + Viridian + curved Brass underline -->
+    <text x="92" y="156" font-size="24" fill="#9fb0c3">Autonomous <tspan font-weight="700" fill="#e6edf3">local intelligence</tspan> for Indian</text>
+    <text x="92" y="188" font-size="25" font-weight="700" fill="#32b888">Chartered Accountants.</text>
+    <!-- Curved Burnished Brass signature underline -->
+    <path d="M 92 197 Q 230 202 380 196" fill="none" stroke="#d4a352" stroke-width="2.6" stroke-linecap="round"/>
+
+    <!-- Minimal inline metadata tags matching our decluttered WelcomePage hero -->
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#8b949e">
+      <text x="92" y="232">100% Offline Vault   ·   u/s 115BAC Matrix   ·   Python Decimal (Zero LLM Math)</text>
+    </g>
+
+    <!-- Clean bottom variance audit strip (mirrors SharmaAuditDialog strip trigger) -->
+    <line x1="92" y1="248" x2="640" y2="248" stroke="#222831" stroke-width="1"/>
+    <circle cx="96" cy="267" r="3" fill="#d4a352"/>
+    <text x="108" y="271" font-size="12" fill="#9fb0c3"><tspan font-weight="600" fill="#e6edf3">+₹14,200 AIS variance</tspan> flagged · client_01_computation.xlsx</text>
+  </g>
+
+  <!-- Right Focal Stage: CAD Isometric Wireframe + Classic Matte Rubik's Cube (mirrors DockingBlueprintRunway!) -->
+  <g transform="translate(888, 148)">
+    <!-- 12 o'clock brass plumb line + rotated hexagons + orbital ellipses -->
+    <line x1="0" y1="-132" x2="0" y2="0" stroke="#d4a352" stroke-width="1.3" stroke-opacity="0.7"/>
+    <polygon points="0,-106 92,-53 92,53 0,106 -92,53 -92,-53" fill="none" stroke="#d4a352" stroke-width="1.15" stroke-opacity="0.5"/>
+    <polygon points="0,-106 92,-53 92,53 0,106 -92,53 -92,-53" fill="none" stroke="#32b888" stroke-width="1" stroke-opacity="0.35" transform="rotate(14)"/>
+    <ellipse cx="0" cy="0" rx="108" ry="34" fill="none" stroke="#d4a352" stroke-width="1" stroke-opacity="0.35" transform="rotate(-28)"/>
+    <ellipse cx="0" cy="0" rx="108" ry="34" fill="none" stroke="#32b888" stroke-width="1" stroke-opacity="0.35" transform="rotate(28)"/>
+
+    <!-- Classic Isometric 3x3 Matte Speedcube (Obsidian housing + authentic studio-calibrated stickers) -->
+    <!-- Cube outer shell -->
+    <polygon points="0,-78 68,-39 68,39 0,78 -68,39 -68,-39" fill="#0d1117" stroke="#30363d" stroke-width="1.8" stroke-linejoin="round"/>
+    <!-- Top Face (White/Ivory + Green accents) 3x3 isometric grid -->
+    <g stroke="#0d1117" stroke-width="1.8" stroke-linejoin="round">
+      <!-- Top Row 0 (back corner) -->
+      <polygon points="0,-74 20,-62.5 0,-51 -20,-62.5" fill="#e6e1d6"/>
+      <polygon points="22,-61.3 42,-49.8 22,-38.3 2,-49.8" fill="#e6e1d6"/>
+      <polygon points="44,-48.6 64,-37.1 44,-25.6 24,-37.1" fill="#32b888"/>
+      <!-- Top Row 1 -->
+      <polygon points="-22,-61.3 -2,-49.8 -22,-38.3 -42,-49.8" fill="#e6e1d6"/>
+      <polygon points="0,-48.6 20,-37.1 0,-25.6 -20,-37.1" fill="#e6e1d6"/>
+      <polygon points="22,-35.9 42,-24.4 22,-12.9 2,-24.4" fill="#d94f4f"/>
+      <!-- Top Row 2 (front edge) -->
+      <polygon points="-44,-48.6 -24,-37.1 -44,-25.6 -64,-37.1" fill="#32b888"/>
+      <polygon points="-22,-35.9 -2,-24.4 -22,-12.9 -42,-24.4" fill="#e6e1d6"/>
+      <polygon points="0,-23.2 20,-11.7 0,-0.2 -20,-11.7" fill="#e6e1d6"/>
+    </g>
+
+    <!-- Left Face (Classic Speedcube Amber/Orange + Viridian) -->
+    <g stroke="#0d1117" stroke-width="1.8" stroke-linejoin="round">
+      <!-- Col 0..2, Row 0..2 -->
+      <polygon points="-64,-34 -45,-23 -45,-1 -64,-12" fill="#e07b39"/>
+      <polygon points="-43,-21.8 -24,-10.8 -24,11.2 -43,0.2" fill="#d4a352"/>
+      <polygon points="-22,-9.6 -3,1.4 -3,23.4 -22,12.4" fill="#d4a352"/>
+
+      <polygon points="-64,-9.5 -45,1.5 -45,23.5 -64,12.5" fill="#e07b39"/>
+      <polygon points="-43,2.7 -24,13.7 -24,35.7 -43,24.7" fill="#32b888"/>
+      <polygon points="-22,14.9 -3,25.9 -3,47.9 -22,36.9" fill="#3b82f6"/>
+
+      <polygon points="-64,15 -45,26 -45,48 -64,37" fill="#e07b39"/>
+      <polygon points="-43,27.2 -24,38.2 -24,60.2 -43,49.2" fill="#32b888"/>
+      <polygon points="-22,39.4 -3,50.4 -3,72.4 -22,61.4" fill="#d4a352"/>
+    </g>
+
+    <!-- Right Face (Cobalt Blue + Crimson Red + Viridian) -->
+    <g stroke="#0d1117" stroke-width="1.8" stroke-linejoin="round">
+      <polygon points="3,1.4 22,-9.6 22,12.4 3,23.4" fill="#3b82f6"/>
+      <polygon points="24,-10.8 43,-21.8 43,0.2 24,11.2" fill="#32b888"/>
+      <polygon points="45,-23 64,-34 64,-12 45,-1" fill="#d4a352"/>
+
+      <polygon points="3,25.9 22,14.9 22,36.9 3,47.9" fill="#d94f4f"/>
+      <polygon points="24,13.7 43,2.7 43,24.7 24,35.7" fill="#d94f4f"/>
+      <polygon points="45,1.5 64,-9.5 64,12.5 45,23.5" fill="#d94f4f"/>
+
+      <polygon points="3,50.4 22,39.4 22,61.4 3,72.4" fill="#d4a352"/>
+      <polygon points="24,38.2 43,27.2 43,49.2 24,60.2" fill="#d94f4f"/>
+      <polygon points="45,26 64,15 64,37 45,48" fill="#32b888"/>
+    </g>
+  </g>
+</svg>

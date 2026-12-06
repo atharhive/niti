@@ -1,271 +1,259 @@
 <p align="center">
-  <img src="assets/banner.svg" alt="Niti, the fully local AI agent for CA firms" width="100%">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/hero-light.svg">
+    <img src="docs/assets/hero-light.svg" alt="Niti: Policy and Principle. Autonomous local intelligence for Indian Chartered Accountants." width="100%">
+  </picture>
+</p>
+
+<h3 align="center"><strong>Local-first autonomous AI agent for Indian Chartered Accountant firms.</strong></h3>
+
+<p align="center">
+  Parse Maildir and source PDFs, compute Old vs. New regime workbooks, and drive TallyPrime on your own laptop with zero client bytes leaving the desk.
 </p>
 
 <p align="center">
-  <a href="https://github.com/atharhive/niti/actions/workflows/ci.yml"><img src="https://img.shields.io/badge/CI-3%20jobs%20green-2ea043?style=flat-square" alt="CI"></a>
-  <img src="https://img.shields.io/badge/tests-272%20passing-2ea043?style=flat-square" alt="tests">
-  <img src="https://img.shields.io/badge/coverage-92%25-38bdf8?style=flat-square" alt="coverage">
-  <img src="https://img.shields.io/badge/python-3.12+-3776ab?style=flat-square&logo=python&logoColor=white" alt="python">
-  <img src="https://img.shields.io/badge/FastAPI-sidecar-009688?style=flat-square&logo=fastapi&logoColor=white" alt="fastapi">
-  <img src="https://img.shields.io/badge/React_19-TypeScript_5-61dafb?style=flat-square&logo=react&logoColor=black" alt="react">
-  <img src="https://img.shields.io/badge/Tauri-v2%20shell-ffc131?style=flat-square&logo=tauri&logoColor=black" alt="tauri">
-  <img src="https://img.shields.io/badge/SQLite-storage-003b57?style=flat-square&logo=sqlite&logoColor=white" alt="sqlite">
-  <img src="https://img.shields.io/badge/Ollama-qwen3%20%2B%20qwen2.5vl-8b5cf6?style=flat-square" alt="ollama">
-  <img src="https://img.shields.io/badge/platform-Linux%20%7C%20Windows%20%7C%20macOS-64748b?style=flat-square" alt="platforms">
-  <img src="https://img.shields.io/badge/license-MIT-3fb91f?style=flat-square" alt="license">
+  <a href="https://tauri.app/"><img src="https://img.shields.io/badge/Tauri-v2-1f2937?style=flat-square&logo=tauri&logoColor=d4a352" alt="Tauri v2"></a>
+  <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-19-1f2937?style=flat-square&logo=react&logoColor=61dafb" alt="React 19"></a>
+  <a href="https://fastapi.tiangolo.com/"><img src="https://img.shields.io/badge/FastAPI-127.0.0.1%3A8642-1f2937?style=flat-square&logo=fastapi&logoColor=32b888" alt="FastAPI"></a>
+  <a href="https://ollama.com/"><img src="https://img.shields.io/badge/Ollama-localhost%3A11434-1f2937?style=flat-square" alt="Ollama"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-136f50?style=flat-square" alt="MIT License"></a>
 </p>
 
-# NITI (नीति)
+<p align="center">
+  <a href="#quickstart">Quickstart</a> &middot;
+  <a href="#architecture">Architecture</a> &middot;
+  <a href="#safety-model">Safety Model</a> &middot;
+  <a href="#installers">Installers</a>
+</p>
 
-> *Policy, principle.* A fully local, autonomous AI agent for Chartered Accountant firms in India.
+---
 
-CAs handle the most sensitive data there is: PAN, Form 16, bank statements, AIS, salaries, investments. Most of them can't, or won't, send that to any cloud. So every tax season, juniors still do everything by hand: reading PDFs, matching figures, building sheets, chasing clients, typing entries into Tally.
+CAs handle PAN records, Form 16 schedules, bank statements, and AIS filings that cannot leave the firm. Give Niti one voice or typed instruction and it handles extraction, reconciliation, computation, follow-up drafts, and Tally entries locally, pausing for partner sign-off before anything leaves the machine.
 
-**Niti runs entirely on the CA's own laptop.** One voice instruction, and it does the whole job: reads the mailbox, parses the documents, reconciles the sources, computes old vs new regime, builds the Excel computation, drafts the follow-up for approval, books the reminder, updates the tracker. And where no API exists, it **looks at the screen and drives TallyPrime itself**, like a human junior. Every risky action stops for the CA's approval, and every action lands in a tamper-proof audit log.
+## Desktop Workbench
 
-> [!NOTE]
-> All AI and all client data stay on `localhost` via Ollama; the only outbound traffic is email the CA explicitly approved. Packaged desktop installers land under **Releases** through the tag pipeline (`.github/workflows/release.yml`).
+One focused offline desk pairing voice or text commands with live reconciliation evidence, an Executive Authorization Slip for outbound drafts, and a dockable spatial navigator.
 
-## How everything works
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/ui-showcase-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/ui-showcase-light.svg">
+    <img src="docs/assets/ui-showcase-light.svg" alt="Niti desktop workbench showing command bar, live feed with verified math, Executive Authorization Slip, and SpatialDock" width="100%">
+  </picture>
+</p>
 
-The agent runs a deterministic loop around a small local model. The model only decides *what to do next* and explains results; every rupee figure comes from tested Python, never from the model (ADR-0004).
+## Reconcile & Compute Without Model Math
 
-```mermaid
-flowchart TB
-    subgraph SHELL["Tauri v2 shell · React 19 + TypeScript"]
-        CMD[Command bar · push-to-talk mic]
-        FEED[Live activity feed]
-        QUEUE[Approval queue · Approve / Edit / Reject]
-        AUD[Audit viewer · Verify integrity]
-        OVL[Vision overlay · step captions]
-    end
+Small models orchestrate steps (`Plan -> Act -> Observe -> Reflect`), while every rupee figure comes from tested Python parsers and versioned rule files (`config/tax_rules/FY2025-26.yaml`).
 
-    subgraph SIDE["Python sidecar · FastAPI on 127.0.0.1:8642"]
-        API[REST routes]
-        WS[WebSocket event bus]
-        CORE[Agent core · plan, act, observe, reflect]
-        SKILLS[Skills · SKILL.md, selectively injected]
-        TOOLS[CA tools · mail, parsers, tax, excel, calendar, outbox, tracker]
-        POLICY[Policy engine · config/policy.yaml]
-        GATE[Approval gate]
-        AUDIT[Hash-chained audit log]
-        VOP[Vision operator · checkpoints, kill switch]
-        VOICE[faster-whisper STT · Piper TTS]
-        STORE[("SQLite · memory, tracker, outbox")]
-    end
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/workflow-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/workflow-light.svg">
+    <img src="docs/assets/workflow-light.svg" alt="Deterministic ITR reconciliation flow from Maildir PDFs to computation workbook" width="100%">
+  </picture>
+</p>
 
-    OL[Ollama · qwen3:4b text, qwen2.5vl:3b vision]
-    SMTP[SMTP relay]
-    TALLY[TallyPrime · no API needed]
+## Safety Model
 
-    CMD -->|instruction or transcript| API
-    VOICE --> CMD
-    API --> CORE
-    CORE -->|live events| WS --> FEED
-    CORE <-->|one tool call per turn| TOOLS
-    CORE <-->|relevant skills only| SKILLS
-    CORE -->|classify every action| POLICY
-    POLICY -->|needs approval| GATE --> QUEUE
-    GATE -->|decision| CORE
-    TOOLS --> AUDIT
-    VOP --> AUDIT
-    TOOLS <--> STORE
-    CORE <-->|localhost:11434| OL
-    VOP <-->|screenshots, one action| OL
-    VOP -->|validated actions| TALLY
-    OVL -.->|overlay events| VOP
-    STORE -->|approved drafts only| SMTP
-    AUD --> AUDIT
+Every tool invocation is classified against `config/policy.yaml` before execution, flows run behind single-approval sign-off ([ADR-0006](docs/decisions/ADR-0006-vision-flow-approval-scope.md)), and every action writes a hash-linked entry into the audit log.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/safety-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/safety-light.svg">
+    <img src="docs/assets/safety-light.svg" alt="Niti policy engine matrix and checkpointed TallyPrime vision loop" width="100%">
+  </picture>
+</p>
+
+<details>
+<summary><strong>Inspect config/policy.yaml rules &amp; fail-safe defaults</strong></summary>
+
+```yaml
+default_class: needs_approval
+
+rules:
+  - { tool: "*", action: "file.delete", class: forbidden }
+  - { tool: "*", action: "tax.file_return", class: forbidden }
+  - { tool: "*", action: "outbox.send_direct", class: forbidden }
+  - { tool: "outbox", action: "queue_email", class: needs_approval }
+  - { tool: "vision", action: "*", class: needs_approval }
+  - { tool: "mail", action: "*", class: auto }
+  - { tool: "pdf", action: "*", class: auto }
+  - { tool: "tax", action: "compute", class: auto }
+  - { tool: "tax", action: "reconcile", class: auto }
+  - { tool: "excel", action: "build_computation", class: auto }
+  - { tool: "calendar", action: "add_event", class: auto }
+  - { tool: "tracker", action: "update", class: auto }
+
+overrides:
+  vision_flow_approval_scope: "flow"
 ```
 
+</details>
+
+## Architecture
+
+Three focused boundaries keep the Tauri UI thin, keep deterministic CA tools inside Python on `127.0.0.1:8642`, and isolate model inference on `localhost:11434`.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/architecture-light.svg">
+    <img src="docs/assets/architecture-light.svg" alt="Niti desktop, FastAPI sidecar, governance, and Ollama architecture diagram" width="100%">
+  </picture>
+</p>
+
 > [!IMPORTANT]
-> **Safety invariants, enforced by tests, not vibes.**
-> - No email leaves without explicit approval; Niti never files anything (policy `forbidden`).
-> - Unknown actions fail safe to `needs_approval`.
-> - The audit log is a hash chain: editing, reordering, or truncating it makes "Verify integrity" fail.
-> - Vision mode has a hard kill switch (Esc x2), an action budget, and Esc-recovery on failed checkpoints.
-> - The LLM never does arithmetic; every rupee figure flows parser to deterministic compute.
+> **Deterministic Arithmetic Guarantee ([ADR-0004](docs/decisions/ADR-0004-no-llm-arithmetic.md)):** Every rupee figure comes from tested Python, never from the model. Tool schemas accept enums and IDs only; `tax.reconcile` and `tax.compute` run pure deterministic arithmetic over `config/tax_rules/FY2025-26.yaml`.
 
-## What Niti can do
+| Layer | Component | Responsibility |
+| :--- | :--- | :--- |
+| **Desktop Shell** | Tauri v2, React 19, TypeScript | Command bar, push-to-talk mic, live feed, approval queue, audit verifier, vision overlay |
+| **Sidecar Core** | FastAPI (`127.0.0.1:8642`), Agent Core, CA Tools | Bounded Plan-Act-Observe-Reflect loop (`1 tool / turn`), selective `SKILL.md` packs, Excel & SQLite |
+| **Governance** | `config/policy.yaml`, Approval Gate, SHA-256 Audit | Classifies every tool call, holds risky flows (`Esc x2` kill switch), chains screenshot hashes |
+| **Runtime & Egress** | Ollama (`localhost:11434`), SMTP, TallyPrime | Serves `qwen3:4b` text and `qwen2.5vl:3b` vision locally; sends only CA-approved email drafts |
 
-- **Reads the mailbox and the documents.** Searches the local Maildir inbox, finds the client's mail, and parses Form 16, the bank statement, and the AIS PDFs into typed, validated models. The parsers are deterministic and round-trip tested against committed ground truth, so every rupee figure is exact or the parse fails loudly.
-- **Reconciles and computes, without model arithmetic.** Cross-checks salary, TDS, savings and FD interest across all three sources and flags each mismatch with the exact amounts and a likely reason. The old vs new regime comparison runs from a versioned rule file (FY2025-26) with slabs, rebate, marginal relief, surcharge, and cess, and every output is stamped **DRAFT FOR CA REVIEW**.
-- **Builds the deliverable.** A formatted Excel computation workbook with income heads, deductions, the regime comparison, and mismatches highlighted in red, opened on screen when ready. Follow-ups land in a local `.ics` calendar and the firm's client tracker updates in SQLite.
-- **Runs a real agent loop.** Plan, act, observe, reflect: one tool call per turn, skills injected only when relevant to the instruction, invalid tool calls repaired, failures retried with backoff, a hard step budget, and a clean hand-off with "here is what I tried" when stuck. Per-client memory persists across restarts.
-- **Listens and speaks.** Push-to-talk speech-to-text via faster-whisper (small, int8) handles English, Hindi, and Hinglish; the transcript is shown for confirmation before anything runs. When the job finishes, Piper speaks a short summary aloud in an Indian English or Hindi voice.
-- **Drives software that has no API.** Vision mode screenshots the screen, asks the local qwen2.5vl model for one strict JSON action at a time, validates it against the schema and the policy, executes it, and verifies known screens with template checkpoints. Retries, Esc recovery, and a hard kill switch (Esc x2) are built in; every action is audited with before/after screenshot hashes. TallyPrime today, any legacy desktop app tomorrow.
-- **Nothing risky without a human.** A config-driven policy engine classifies every action. Email, vision typing, and financial actions wait in the approval queue with a full preview (the email body, the figures, the planned clicks), and filing is forbidden outright. The audit log is hash-chained, so tampering with any entry, or even reordering or truncating the file, breaks "Verify integrity".
-- **Works offline, honestly.** Approved emails queue in the outbox and flush themselves when connectivity returns, idempotently, so nothing is ever sent twice. The status bar shows an offline badge and the outbox count at all times.
-- **Picks its own model.** On first launch Niti scans the hardware (CPU, RAM, GPU vendor, VRAM, Apple Silicon unified memory) and recommends the right local model tier, from a 1.7B lite mode up to 8B for best quality, with one-click pulls through Ollama's streaming API. Qwen3 thinking mode stays off for simple steps and on for planning and reconciliation.
+## Capabilities
 
-Put together, this is the whole afternoon of a junior CA compressed into one instruction, and because every number is deterministic and every risky action is gated, the CA stays in charge of everything that matters.
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>Strict PDF &amp; Maildir Parsing</strong><br>
+      Extracts Form 16, bank statements, and AIS PDFs into validated typed models checked against committed ground truth.
+    </td>
+    <td width="50%" valign="top">
+      <strong>Old vs. New Regime Compute</strong><br>
+      Flags source variances, evaluates FY2025-26 slabs, rebates, and marginal relief, and stamps outputs <strong>DRAFT FOR CA REVIEW</strong>.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>Excel, Calendar &amp; Outbox</strong><br>
+      Builds formatted computation sheets, schedules <code>.ics</code> reminders, and flushes approved emails idempotently when back online.
+    </td>
+    <td width="50%" valign="top">
+      <strong>Offline Voice Input &amp; Summary</strong><br>
+      Transcribes English, Hindi, and Hinglish push-to-talk prompts via <code>faster-whisper</code> and speaks job summaries via Piper TTS.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>Hardware-Matched Local Models</strong><br>
+      Scans CPU, RAM, VRAM, and Apple Silicon unified memory on first run to recommend <code>1.7B</code> to <code>8B</code> Ollama tiers.
+    </td>
+    <td width="50%" valign="top">
+      <strong>Checkpointed TallyPrime Vision</strong><br>
+      Captures screens for <code>qwen2.5vl:3b</code> one JSON action at a time, gated by OpenCV checkpoints and <code>Esc</code> recovery.
+    </td>
+  </tr>
+</table>
 
 <details>
 <summary><strong>Future scope</strong></summary>
 
-- **GST and TDS workflows**: GSTR-3B preparation, 26AS cross-checks, and TDS 194 deduplication, on the same reconciler and versioned-rule-file pattern the income-tax engine already uses.
-- **Real firm mailboxes**: IMAP and SMTP adapters for live mailboxes; the `MailBackend` and `SmtpSender` interfaces already exist, so the agent code does not change.
-- **Fine-tuned small models**: training compact models on CA-specific extraction and navigation tasks for higher one-shot reliability on modest hardware.
-- **Multi-seat firm deployments**: shared trackers, per-seat allowances, and approval routing across a firm.
-- **Free-form GUI driving**: checkpoint discovery instead of fixed templates, letting vision mode improvise through unfamiliar screens with the same approval and kill-switch guarantees.
-- **A skill pack format**: so firms can author their own workflows as SKILL.md packs without touching the core.
+- **GST and TDS workflows:** GSTR-3B preparation, 26AS cross-checks, and TDS 194 deduplication on the same versioned YAML engine.
+- **Live firm mailboxes:** IMAP and SMTP adapters behind the existing `MailBackend` and `SmtpSender` interfaces.
+- **Fine-tuned compact models:** Domain-tuned small models for higher one-shot PDF extraction and GUI navigation accuracy.
+- **Multi-seat practice routing:** Shared firm trackers, per-seat policies, and partner sign-off queues.
+- **Drop-in `SKILL.md` packs &amp; general GUI flows:** Firm-authored workflow bundles and dynamic checkpoint discovery.
 
 </details>
 
-## Download and install
+## Quickstart
 
-Three ways to get Niti running, depending on who you are.
+### 1. Browser Evaluation (No AI Model Required)
 
-**1. Try it in a browser (2 minutes, no AI needed)**
+Parsers, reconcilers, tax computation, Excel workbooks, and tests run purely in deterministic Python:
 
 ```bash
 git clone https://github.com/atharhive/niti && cd niti
-make install                # Python sidecar deps (light core)
+make install                # Python sidecar core dependencies
 make dev                    # FastAPI sidecar on 127.0.0.1:8642
 cd apps/desktop && npm install && npm run dev
 # open http://localhost:1420
 ```
 
-The deterministic tools (parse, reconcile, compute, Excel, eval) work without any model installed; the agent loop needs Ollama. Perfect for evaluating the engineering on any machine, including a CI box.
-
-**2. The full experience (voice, vision, Tally)**
+### 2. Full Stack (Agent Loop, Voice, Vision, Tally)
 
 ```bash
 make install
 cd services/agent && uv pip install -e ".[voice]" -e ".[vision]"
 ollama pull qwen3:4b && ollama pull qwen2.5vl:3b
-# voice: piper CLI + voices from rhasspy/piper-voices (see docs/DEMO.md)
+# voice: install Piper CLI + voices from rhasspy/piper-voices (see docs/DEMO.md)
 # email: set NITI_SMTP_HOST / NITI_SMTP_USER / NITI_SMTP_PASSWORD
 make dev & cd apps/desktop && npm run dev
 ```
 
-**3. Packaged desktop installers**
+### Installers
 
-Push a `v*` tag and `release.yml` builds installers on GitHub's runners (Linux, Windows, macOS), PyInstaller-bundles the sidecar, and attaches them to the GitHub Release. First run of the installer: point Niti at your local Ollama and pull the two models.
+Tagging `v*` triggers `.github/workflows/release.yml` to PyInstaller-bundle the sidecar and publish native Tauri installers for Linux, Windows, and macOS under GitHub Releases. Point installed binaries at Ollama (`localhost:11434`) with `qwen3:4b` and `qwen2.5vl:3b`.
 
-> [!TIP]
-> Everything heavy is an optional extra (`[voice]`, `[vision]`). The core install stays light, and the test suite runs green on a 2 GB no-GPU box with zero models, zero network, zero display.
-
-| Requirement | Minimum | Notes |
-|---|---|---|
-| Python | 3.12+ | `uv` or `pip` both fine |
-| Node | 22+ | desktop UI |
-| RAM | 16 GB for the full agent | smaller models exist for weaker machines (lite tier) |
-| GPU | none required | qwen3:4b runs on CPU; VRAM just makes it faster |
-| Ollama | any recent | `qwen3:4b` text, `qwen2.5vl:3b` vision |
-
-## Measured evidence
-
-Not just a claim: the eval harness runs 20 synthetic clients (obviously fake PANs, planted mismatches, committed ground truth) and scores the pipeline.
-
-| Metric | Result |
-|---|---|
-| Clients processed | **20** |
-| Planted mismatches caught | **5/5** (precision and recall 100%) |
-| Parser fields exactly matching ground truth | **100%** |
-| Pipeline time per client | **~0.2 s** vs ~45 min manually |
-| Backend test suite | **272 passing, mypy strict clean, 92% coverage** |
-| Frontend | **13 vitest tests, tsc clean** |
+> [!NOTE]
+> Heavy voice and screen automation dependencies live in optional extras (`[voice]`, `[vision]`, [ADR-0002](docs/decisions/ADR-0002-voice-extras-are-optional.md)). The core package stays MIT-clean and runs headless tests with zero GPU or display.
 
 <details>
-<summary><strong>How the numbers were measured</strong></summary>
+<summary><strong>Hardware tier matrix (config/models.yaml: 1.7B to 8B) &amp; minimum specs</strong></summary>
 
-`eval/run_eval.py` parses every client's three PDFs with the real parsers, reconciles with the real engine, and compares against `truth.json` generated with a fixed seed (2026). The run in `eval/report.md` executed on a 2 GB no-GPU VPS: no model, no GPU, no network. The ~45 min figure is the commonly cited manual baseline for a junior doing the same job; treat it as a user-supplied comparison, not a measurement. Regenerate anytime: `make eval`.
+Requires **Python 3.12+**, **Node 22+**, and **16 GB RAM** for comfortable `standard` execution (`thinking_mode: false`, `keep_alive_minutes: 5`):
+
+| Tier | Text Model | Vision Model | Hardware Match Clause |
+| :--- | :--- | :--- | :--- |
+| `lite` | `qwen3:1.7b` | `null` | `gpu: absent`, `max_ram_gb: 8` |
+| `standard` | `qwen3:4b` | `qwen2.5vl:3b` | `min_vram_gb: 4` or `min_ram_gb: 16` |
+| `best` | `qwen3:8b` | `qwen2.5vl:3b` | `min_vram_gb: 8` or Apple Silicon `min_ram_gb: 16` |
 
 </details>
 
-## Known limitations
+## Measured Evidence
 
-> [!WARNING]
-> **Honest state, as of this build.** Read this before you rely on Niti.
+`eval/run_eval.py` runs 20 byte-deterministic synthetic clients (`seed=2026`) against committed ground truth (`truth.json`).
 
-- **Laptop-only steps, documented in `docs/DEMO.md`, not yet exercised in CI:** Ollama model pulls, the Tauri/Rust build, real-Tally vision rehearsal (the rehearsal runner ships with a 9/10 pass gate), Piper voice setup, SMTP relay configuration, and the three Tally checkpoint screenshots. These need a real display, GPU, or desktop apps, which the build machine has none of.
-- **The release installer pipeline is template-grade** until its first real run; expect one pass of tweaks on the PyInstaller sidecar step.
-- **Tax rules are draft-for-CA-review by design** (ADR-0003): the FY2025-26 slabs, rebate, surcharge, and cess are encoded with section references and every output is labelled "DRAFT FOR CA REVIEW". A CA must verify before filing; Niti never files.
-- **The agent's model-quality ceiling is qwen3:4b.** The loop is deterministic and self-correcting (invalid calls repaired, failures retried, budget enforced), but a 4B model will sometimes need a nudge. The tier system picks 8B on capable machines.
-- **Vision mode is scripted flows, not free-form GUI driving.** It navigates known screens with checkpoints; it does not improvise through unfamiliar UI (see Future scope).
-
-## Documentation
+| Metric | Measured Result | Scope |
+| :--- | :--- | :--- |
+| **Synthetic Client Eval** | `20` clients, `5/5` mismatches (`100%` precision/recall) | `eval/run_eval.py` with `100%` exact parser field match (`make eval`) |
+| **Pipeline Latency** | `~0.2 s` per client | Compared against `~45 min` user-supplied manual baseline |
+| **Python Test Suite** | `272` passing, `mypy --strict`, `92%` coverage | Mocked protocol fakes; zero GPU or network (`make coverage` gate: `85%`) |
+| **Desktop Frontend** | Vitest + `tsc --noEmit` + Vite build clean | Verified offline typography and React UI checks in `apps/desktop` |
 
 <details>
-<summary><strong>Repository layout</strong></summary>
+<summary><strong>Known limitations, repository layout, ADRs &amp; development commands</strong></summary>
 
-```
-apps/desktop/               Tauri v2 + React 19 + TypeScript shell
-  src/features/             command, feed, approvals, clients, audit, onboarding, status
-  src-tauri/                thin Rust host: spawn sidecar, health gate, kill on exit
-services/agent/             Python FastAPI sidecar (the brain)
-  niti/core/                agent loop, event bus, skills loader
-  niti/tools/               mail, parsers, tax, excel, calendar, outbox, registry
-  niti/operators/           vision operator: actions, driver, real laptop adapters
-  niti/llm/                 hardware scan, model tiers, Ollama client, VRAM swap
-  niti/voice/  approvals/  audit/  storage/  api/  eval/
-  tests/                    272 tests: unit + integration, all fakes, no network
-config/                     models.yaml, policy.yaml, tax_rules/FY2025-26.yaml
-data/samples/               20 synthetic clients + ground truth (byte-deterministic)
-eval/                       harness + report.md
-scripts/                    generator, rehearsal runner
-docs/                       ARCHITECTURE, DEMO runbook, research notes, ADRs
+### Honest Limitations
+- **Desktop hardware steps ([docs/DEMO.md](docs/DEMO.md)):** Ollama pulls, Rust/Tauri native builds, real Tally vision checks (`9/10` pass gate), Piper voices, SMTP credentials, and reference templates (`gateway.png`, `ledger_form.png`, `ledger_list.png`) are exercised on a local laptop rather than headless CI.
+- **Release installer pipeline:** `.github/workflows/release.yml` is template-grade around PyInstaller sidecar packaging until validated on a tagged release.
+- **Mandatory CA sign-off ([ADR-0003](docs/decisions/ADR-0003-tax-rules-as-versioned-data.md)):** All computations carry `DRAFT FOR CA REVIEW`; a Chartered Accountant must review before filing.
+- **Model &amp; vision bounds:** Agent planning targets `qwen3:4b` (`qwen3:8b` on `8 GB+` VRAM) and vision automation navigates checkpointed flows rather than open-ended GUIs.
+
+### Repository Layout
+```text
+apps/desktop/       Tauri v2 + React 19 + TypeScript UI & Rust sidecar host
+services/agent/     FastAPI sidecar, agent loop, CA tools, vision/voice adapters, 272 tests
+config/             models.yaml, policy.yaml, tax_rules/FY2025-26.yaml
+data/samples/       20 synthetic client folders + ground-truth JSON
+eval/ & scripts/    Evaluation harness, fixture generator, Tally rehearsal runner
+docs/               ARCHITECTURE.md, DEMO.md, assets/, research/, decisions/
 ```
 
-</details>
+### Architecture Decisions (ADRs)
+1. [ADR-0001: MIT license for core code](docs/decisions/ADR-0001-mit-license.md)
+2. [ADR-0002: Voice and vision extras stay optional](docs/decisions/ADR-0002-voice-extras-are-optional.md)
+3. [ADR-0003: Tax rules stored as versioned YAML data](docs/decisions/ADR-0003-tax-rules-as-versioned-data.md)
+4. [ADR-0004: Zero LLM arithmetic (pure Python engine)](docs/decisions/ADR-0004-no-llm-arithmetic.md)
+5. [ADR-0005: Tauri v2 shell with bundled FastAPI sidecar](docs/decisions/ADR-0005-tauri-sidecar-shell.md)
+6. [ADR-0006: Flow-level approval scope with Esc x2 kill switch](docs/decisions/ADR-0006-vision-flow-approval-scope.md)
 
-<details>
-<summary><strong>Research notes (reverse-engineered, adopt/reject reasoning)</strong></summary>
-
-Six repos studied before writing our own code, notes in `docs/research/`:
-
-- `bytedance/UI-TARS-desktop` (Apache-2.0) — the GUI agent operator loop, studied deepest; its top patterns (normalized coordinates, errors fed back, single-action JSON) are exactly what our operator implements
-- `fudanglp/tauri-fastapi-full-stack-template` (MIT) — verdict USE, same architecture; we built the same shape ourselves
-- `dieharders/example-tauri-python-server-sidecar` — sidecar spawn, health gate, shutdown
-- `janhq/jan` (Apache-2.0 at HEAD) — local-model desktop UX, download progress, engine lifecycle
-- `openclaw/openclaw` (MIT) — skills-as-markdown, selective injection, approval floors
-- `NousResearch/hermes-agent` (MIT) — SKILL.md format, approval model, memory layers
-
-No code copied; patterns re-implemented in our own structure. AGPL/GPL components (Piper) are optional extras, never in the core (ADR-0002).
-
-</details>
-
-<details>
-<summary><strong>Architecture decisions (ADRs)</strong></summary>
-
-1. [ADR-0001](docs/decisions/ADR-0001-mit-license.md) — MIT license, copyleft kept out of core
-2. [ADR-0002](docs/decisions/ADR-0002-voice-extras-are-optional.md) — voice/vision heavy components are optional extras
-3. [ADR-0003](docs/decisions/ADR-0003-tax-rules-as-versioned-data.md) — tax rules are versioned data, not code
-4. [ADR-0004](docs/decisions/ADR-0004-no-llm-arithmetic.md) — the LLM never does arithmetic
-5. [ADR-0005](docs/decisions/ADR-0005-tauri-sidecar-shell.md) — Tauri v2 shell with a Python sidecar
-6. [ADR-0006](docs/decisions/ADR-0006-vision-flow-approval-scope.md) — vision flows approved once, as a flow
-
-</details>
-
-<details>
-<summary><strong>Development and verification</strong></summary>
-
+### Verification &amp; Research Lineage
 ```bash
-make test        # 272 tests, fully mocked: no model, no GPU, no network
-make lint        # ruff check + format
-make typecheck   # mypy --strict over the whole niti package
-make coverage    # pytest with coverage (gate: 85%)
-make samples     # regenerate the synthetic clients (seed 2026)
-make eval        # rerun the evaluation harness
-cd apps/desktop && npm run test && npx tsc --noEmit   # frontend
+make test && make lint && make typecheck && make coverage
+make samples && make eval
+cd apps/desktop && npm test && npm run typecheck
 ```
-
-CI (`.github/workflows/ci.yml`) runs three jobs on every push: the Python suite, a samples-reproducibility diff (the generator is byte-deterministic), and the frontend checks.
+Pattern references documented in `docs/research/` (no upstream code copied): [UI-TARS-desktop](https://github.com/bytedance/UI-TARS-desktop) (`Apache-2.0`), [tauri-fastapi-full-stack-template](https://github.com/fudanglp/tauri-fastapi-full-stack-template) (`MIT`), [example-tauri-python-server-sidecar](https://github.com/dieharders/example-tauri-python-server-sidecar), [jan](https://github.com/janhq/jan) (`Apache-2.0`), [openclaw](https://github.com/openclaw/openclaw) (`MIT`), and [hermes-agent](https://github.com/NousResearch/hermes-agent) (`MIT`).
 
 </details>
-
-## Inspired by
-
-- [bytedance/UI-TARS-desktop](https://github.com/bytedance/UI-TARS-desktop) (Apache-2.0) — GUI agent operator patterns
-- [openclaw/openclaw](https://github.com/openclaw/openclaw) (MIT) — skills-as-markdown with selective injection
-- [NousResearch/hermes-agent](https://github.com/NousResearch/hermes-agent) (MIT) — approval model and skills format
-- [janhq/jan](https://github.com/janhq/jan) (Apache-2.0) — local-model desktop UX
-- [fudanglp/tauri-fastapi-full-stack-template](https://github.com/fudanglp/tauri-fastapi-full-stack-template) (MIT) and [dieharders/example-tauri-python-server-sidecar](https://github.com/dieharders/example-tauri-python-server-sidecar) — Tauri + Python sidecar wiring
-
-Patterns only, no code copied; per-repo license notes live in `docs/research/`.
 
 ## License
 
-MIT — see [LICENSE](LICENSE). Piper (voice extra) is GPL-3.0 and stays optional and separately installed (ADR-0002).
+MIT ([LICENSE](LICENSE)). Optional voice synthesis ([Piper](https://github.com/rhasspy/piper)) is `GPL-3.0`, stays excluded from core dependencies, and installs separately via `[voice]` ([ADR-0002](docs/decisions/ADR-0002-voice-extras-are-optional.md)).

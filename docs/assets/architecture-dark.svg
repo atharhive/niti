@@ -1,0 +1,154 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="620" viewBox="0 0 1120 620" role="img" aria-label="Niti four-tier local architecture diagram">
+  <defs>
+    <marker id="a-i-d" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1 L 9 5 L 1 9 z" fill="#818cf8"/>
+    </marker>
+    <marker id="a-a-d" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1 L 9 5 L 1 9 z" fill="#d4a352"/>
+    </marker>
+    <marker id="a-e-d" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1 L 9 5 L 1 9 z" fill="#32b888"/>
+    </marker>
+    <pattern id="a-ht-d" width="16" height="16" patternUnits="userSpaceOnUse">
+      <circle cx="8" cy="8" r="0.9" fill="#32b888" fill-opacity="0.06"/>
+    </pattern>
+  </defs>
+
+  <rect x="0.5" y="0.5" width="1119" height="619" rx="14" fill="#0d1117" stroke="#30363d"/>
+  <rect x="1" y="1" width="1118" height="618" rx="13.5" fill="url(#a-ht-d)"/>
+
+  <!-- CAD Registration Corner Ticks -->
+  <g stroke="#30363d" stroke-width="1.2" fill="none">
+    <path d="M 14 26 V 14 H 26"/>
+    <path d="M 1106 26 V 14 H 1094"/>
+    <path d="M 14 594 V 606 H 26"/>
+    <path d="M 1106 594 V 606 H 1094"/>
+  </g>
+
+  <!-- LAYER 1: TAURI v2 DESKTOP UI (y: 24..132) -->
+  <rect x="28" y="24" width="1064" height="108" rx="10" fill="#161b22" stroke="#30363d"/>
+  <g font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+    <circle cx="50" cy="46.5" r="2.8" fill="#818cf8"/>
+    <text x="60" y="50" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="600" letter-spacing="1.2" fill="#a5b4fc">01 / TAURI v2 DESKTOP SHELL (REACT 19 + TYPESCRIPT)</text>
+    <text x="1072" y="50" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" fill="#6e7681">HTTP + WebSocket</text>
+
+    <rect x="48" y="64" width="242" height="52" rx="7" fill="#0d1117" stroke="#30363d"/>
+    <text x="64" y="87" font-size="12.5" font-weight="600" fill="#e6edf3">Command Bar &amp; Mic</text>
+    <text x="64" y="104" font-size="10.5" fill="#8b949e">Push-to-talk or text instructions</text>
+
+    <rect x="308" y="64" width="242" height="52" rx="7" fill="#0d1117" stroke="#30363d"/>
+    <text x="324" y="87" font-size="12.5" font-weight="600" fill="#e6edf3">Live Feed &amp; Overlay</text>
+    <text x="324" y="104" font-size="10.5" fill="#8b949e">Real-time step stream + UI captions</text>
+
+    <rect x="568" y="64" width="242" height="52" rx="7" fill="#0d1117" stroke="#d4a352" stroke-opacity="0.75"/>
+    <text x="584" y="87" font-size="12.5" font-weight="600" fill="#fcd34d">Approval Queue</text>
+    <text x="584" y="104" font-size="10.5" fill="#9fb0c3">Approve / Edit / Reject gate</text>
+
+    <rect x="828" y="64" width="244" height="52" rx="7" fill="#0d1117" stroke="#d4a352" stroke-opacity="0.75"/>
+    <text x="844" y="87" font-size="12.5" font-weight="600" fill="#fcd34d">Audit Viewer</text>
+    <text x="844" y="104" font-size="10.5" fill="#9fb0c3">SHA-256 Verify integrity check</text>
+  </g>
+
+  <!-- 3 CLEAN PARALLEL HIGHWAYS BETWEEN DESKTOP & SIDECAR -->
+  <g fill="none" stroke-width="1.6" stroke-linecap="round">
+    <path d="M 196 134 V 192" stroke="#818cf8" marker-start="url(#a-i-d)" marker-end="url(#a-i-d)"/>
+    <path d="M 558 192 V 134" stroke="#818cf8" marker-end="url(#a-i-d)"/>
+    <path d="M 904 134 V 192" stroke="#d4a352" marker-start="url(#a-a-d)" marker-end="url(#a-a-d)"/>
+  </g>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="600" text-anchor="middle">
+    <rect x="126" y="153" width="140" height="20" rx="5" fill="#0d1117" stroke="#6366f1" stroke-opacity="0.7"/>
+    <text x="196" y="166" fill="#c7d2fe">REST + Voice input</text>
+
+    <rect x="486" y="153" width="144" height="20" rx="5" fill="#0d1117" stroke="#6366f1" stroke-opacity="0.7"/>
+    <text x="558" y="166" fill="#c7d2fe">WebSocket events (/ws)</text>
+
+    <rect x="818" y="153" width="172" height="20" rx="5" fill="#0d1117" stroke="#d4a352" stroke-opacity="0.75"/>
+    <text x="904" y="166" fill="#fcd34d">Sign-off &amp; audit verify</text>
+  </g>
+
+  <!-- LAYER 2: PYTHON SIDECAR IN 3 CALM VERTICAL PILLARS (y: 194..438) -->
+  <rect x="28" y="194" width="1064" height="244" rx="10" fill="#161b22" stroke="#30363d"/>
+  <g font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+    <circle cx="50" cy="216.5" r="2.8" fill="#32b888"/>
+    <text x="60" y="220" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="600" letter-spacing="1.2" fill="#6ee7b7">02 / PYTHON SIDECAR (FASTAPI ON 127.0.0.1:8642)</text>
+    <text x="1072" y="220" text-anchor="end" font-size="10.5" fill="#6e7681">All business logic lives strictly inside tested local Python</text>
+
+    <!-- Pillar 1: Agent Core & Voice -->
+    <rect x="48" y="236" width="318" height="184" rx="8" fill="#1e1b4b" fill-opacity="0.45" stroke="#6366f1"/>
+    <text x="66" y="262" font-size="13.5" font-weight="600" fill="#e6edf3">Agent Core &amp; Voice</text>
+    <text x="66" y="281" font-size="10.5" fill="#c7d2fe">faster-whisper STT · Piper TTS · FastAPI REST</text>
+    <rect x="66" y="296" width="282" height="44" rx="6" fill="#0d1117" stroke="#6366f1" stroke-opacity="0.7"/>
+    <text x="207" y="322" text-anchor="middle" font-size="11.5" font-weight="600" fill="#e6edf3">Plan -&gt; Act -&gt; Observe -&gt; Reflect</text>
+    <text x="66" y="362" font-size="10.5" fill="#9fb0c3">· Selective SKILL.md injection</text>
+    <text x="66" y="381" font-size="10.5" fill="#9fb0c3">· 1 tool / turn + auto call repair</text>
+    <text x="66" y="400" font-size="10.5" fill="#9fb0c3">· WebSocket live event streaming</text>
+
+    <!-- Pillar 2: Deterministic CA Engine -->
+    <rect x="396" y="236" width="324" height="184" rx="8" fill="#0c291e" fill-opacity="0.42" stroke="#32b888" stroke-opacity="0.8"/>
+    <text x="414" y="262" font-size="13.5" font-weight="600" fill="#6ee7b7">Deterministic CA Tools &amp; State</text>
+    <text x="414" y="281" font-size="10.5" fill="#9fb0c3">Pure Python arithmetic (ADR-0004)</text>
+    <rect x="414" y="296" width="288" height="44" rx="6" fill="#0d1117" stroke="#32b888" stroke-opacity="0.6"/>
+    <text x="558" y="322" text-anchor="middle" font-size="11" font-weight="500" fill="#e6edf3">Mail · PDF · Tax (FY2025-26) · Excel · .ics</text>
+    <text x="414" y="362" font-size="10.5" fill="#9fb0c3">· SQLite: per-client memory &amp; tracker</text>
+    <text x="414" y="381" font-size="10.5" fill="#9fb0c3">· Idempotent offline email outbox</text>
+    <text x="414" y="400" font-size="10.5" fill="#32b888">· Never invokes LLM for INR figures</text>
+
+    <!-- Pillar 3: Governance & Vision Operator -->
+    <rect x="750" y="236" width="322" height="184" rx="8" fill="#2a1d0b" fill-opacity="0.44" stroke="#d4a352" stroke-opacity="0.85"/>
+    <text x="768" y="262" font-size="13.5" font-weight="600" fill="#fcd34d">Policy, Audit &amp; Vision Gate</text>
+    <text x="768" y="281" font-size="10.5" fill="#9fb0c3">Fail-safe rules in config/policy.yaml</text>
+    <rect x="768" y="296" width="286" height="44" rx="6" fill="#0d1117" stroke="#d4a352" stroke-opacity="0.75"/>
+    <text x="911" y="322" text-anchor="middle" font-size="11" font-weight="600" fill="#fcd34d">Approval Gate + SHA-256 Hash Chain</text>
+    <text x="768" y="362" font-size="10.5" fill="#9fb0c3">· Vision Operator: 1 JSON UI action / step</text>
+    <text x="768" y="381" font-size="10.5" fill="#9fb0c3">· OpenCV checkpoints + Esc recovery</text>
+    <text x="768" y="400" font-size="10.5" fill="#d4a352">· Esc x2 instant hardware kill switch</text>
+  </g>
+
+  <!-- CLEAN SHORT HORIZONTAL BRIDGES BETWEEN SIDECAR PILLARS -->
+  <g fill="none" stroke-width="1.6" stroke-linecap="round">
+    <path d="M 368 318 H 394" stroke="#32b888" marker-start="url(#a-e-d)" marker-end="url(#a-e-d)"/>
+    <path d="M 722 318 H 748" stroke="#d4a352" marker-end="url(#a-a-d)"/>
+  </g>
+
+  <!-- 3 CLEAN PARALLEL LINES DOWN TO LOCAL RUNTIME & TARGETS -->
+  <g fill="none" stroke-width="1.6" stroke-linecap="round">
+    <path d="M 207 422 V 492" stroke="#818cf8" marker-start="url(#a-i-d)" marker-end="url(#a-i-d)"/>
+    <path d="M 558 422 V 492" stroke="#32b888" marker-end="url(#a-e-d)"/>
+    <path d="M 911 422 V 492" stroke="#d4a352" marker-start="url(#a-a-d)" marker-end="url(#a-a-d)"/>
+  </g>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="600" text-anchor="middle">
+    <rect x="139" y="454" width="136" height="20" rx="5" fill="#0d1117" stroke="#6366f1" stroke-opacity="0.7"/>
+    <text x="207" y="467" fill="#c7d2fe">localhost:11434</text>
+
+    <rect x="484" y="454" width="148" height="20" rx="5" fill="#0d1117" stroke="#32b888" stroke-opacity="0.75"/>
+    <text x="558" y="467" fill="#6ee7b7">approved drafts only</text>
+
+    <rect x="831" y="454" width="160" height="20" rx="5" fill="#0d1117" stroke="#d4a352" stroke-opacity="0.75"/>
+    <text x="911" y="467" fill="#fcd34d">screenshots &amp; clicks</text>
+  </g>
+
+  <!-- LAYER 3: LOCAL RUNTIME & TARGETS (y: 494..596) -->
+  <rect x="28" y="494" width="340" height="102" rx="10" fill="#0c291e" fill-opacity="0.45" stroke="#32b888" stroke-opacity="0.8"/>
+  <g font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+    <text x="48" y="519" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="600" letter-spacing="0.9" fill="#6ee7b7">LOCAL MODEL RUNTIME</text>
+    <text x="48" y="544" font-size="14" font-weight="600" fill="#e6edf3">Ollama (localhost:11434)</text>
+    <text x="48" y="565" font-size="11" fill="#9fb0c3">qwen3:4b (tools) · qwen2.5vl:3b (vision)</text>
+    <text x="48" y="582" font-size="10" fill="#8b949e">Auto hardware tiers: 1.7B lite to 8B best</text>
+  </g>
+
+  <rect x="394" y="494" width="332" height="102" rx="10" fill="#0c291e" fill-opacity="0.45" stroke="#32b888" stroke-opacity="0.8"/>
+  <g font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+    <text x="414" y="519" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="600" letter-spacing="0.9" fill="#6ee7b7">OUTBOUND EMAIL EGRESS</text>
+    <text x="414" y="544" font-size="14" font-weight="600" fill="#e6edf3">SMTP Relay</text>
+    <text x="414" y="565" font-size="11" fill="#9fb0c3">Approved drafts flushed on reconnect</text>
+    <text x="414" y="582" font-size="10" fill="#32b888">No unapproved cloud traffic ever</text>
+  </g>
+
+  <rect x="752" y="494" width="340" height="102" rx="10" fill="#161b22" stroke="#30363d"/>
+  <g font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+    <text x="772" y="519" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="600" letter-spacing="0.9" fill="#9fb0c3">LEGACY ACCOUNTING TARGET</text>
+    <text x="772" y="544" font-size="14" font-weight="600" fill="#e6edf3">TallyPrime / Desktop UI</text>
+    <text x="772" y="565" font-size="11" fill="#9fb0c3">Driven via screen checkpoints (no API)</text>
+    <text x="772" y="582" font-size="10" fill="#d4a352">Pre-approved flow scope · audited</text>
+  </g>
+</svg>

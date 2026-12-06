@@ -1,0 +1,200 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="472" viewBox="0 0 1120 472" role="img" aria-label="Niti desktop workbench preview showing command bar, live deterministic feed, Executive Authorization Slip, SpatialDock, and offline status bar">
+  <defs>
+    <radialGradient id="ui-glow-d" cx="0.24" cy="0.18" r="0.55">
+      <stop offset="0" stop-color="#32b888" stop-opacity="0.12"/>
+      <stop offset="0.6" stop-color="#d4a352" stop-opacity="0.05"/>
+      <stop offset="1" stop-color="#0d1117" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="ui-halftone-d" width="16" height="16" patternUnits="userSpaceOnUse">
+      <circle cx="8" cy="8" r="0.95" fill="#32b888" fill-opacity="0.1"/>
+    </pattern>
+  </defs>
+
+  <!-- Outer Showcase Canvas -->
+  <rect x="0.5" y="0.5" width="1119" height="471" rx="14" fill="#0d1117" stroke="#30363d"/>
+  <rect x="1" y="1" width="1118" height="470" rx="13.5" fill="url(#ui-halftone-d)"/>
+  <rect x="1" y="1" width="1118" height="470" rx="13.5" fill="url(#ui-glow-d)"/>
+
+  <!-- CAD Registration Corner Ticks -->
+  <g stroke="#30363d" stroke-width="1.2" fill="none">
+    <path d="M 14 26 V 14 H 26"/>
+    <path d="M 1106 26 V 14 H 1094"/>
+    <path d="M 14 446 V 458 H 26"/>
+    <path d="M 1106 446 V 458 H 1094"/>
+  </g>
+
+  <!-- App Shell Window -->
+  <rect x="28" y="20" width="1064" height="432" rx="12" fill="#11161d" stroke="#30363d" stroke-width="1.2"/>
+
+  <!-- TitleBar (y: 20..56) -->
+  <path d="M 28.5 32 Q 28.5 20.5 40 20.5 H 1080 Q 1091.5 20.5 1091.5 32 V 56 H 28.5 Z" fill="#161b22"/>
+  <line x1="28.5" y1="56" x2="1091.5" y2="56" stroke="#30363d" stroke-width="1"/>
+  <circle cx="48" cy="38" r="4.5" fill="#ef4444" fill-opacity="0.8"/>
+  <circle cx="64" cy="38" r="4.5" fill="#d4a352" fill-opacity="0.85"/>
+  <circle cx="80" cy="38" r="4.5" fill="#32b888" fill-opacity="0.85"/>
+
+  <g font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+    <text x="102" y="42" font-size="12" font-weight="700" letter-spacing="2.2" fill="#e6edf3">NITI</text>
+    <text x="144" y="42" font-size="12" font-weight="600" fill="#d4a352">नीति</text>
+    <line x1="176" y1="30" x2="176" y2="46" stroke="#30363d"/>
+    <text x="188" y="41.5" font-size="11" font-weight="500" fill="#8b949e">Workbench</text>
+
+    <!-- Active Client Pill -->
+    <rect x="380" y="27" width="240" height="22" rx="6" fill="#0d1117" stroke="#30363d"/>
+    <text x="500" y="41.5" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="600" fill="#9fb0c3">SHARMA, R. · FY 2025-26 · ITR-1</text>
+
+    <!-- Right Action Buttons -->
+    <rect x="752" y="26" width="108" height="24" rx="6" fill="#0d1117" stroke="#30363d"/>
+    <circle cx="768" cy="38" r="3" fill="#32b888"/>
+    <text x="814" y="41.5" text-anchor="middle" font-size="10.5" font-weight="500" fill="#e6edf3">Quick Demo</text>
+
+    <rect x="870" y="26" width="204" height="24" rx="6" fill="#0c291e" stroke="#32b888" stroke-opacity="0.7"/>
+    <text x="972" y="41.5" text-anchor="middle" font-size="10.5" font-weight="600" fill="#6ee7b7">Download draft workbook</text>
+  </g>
+
+  <!-- CommandBar (x: 48..1072, y: 68..114) -->
+  <rect x="48" y="68" width="1024" height="46" rx="10" fill="#161b22" stroke="#30363d"/>
+  <!-- Signature Burnished Brass Focus Beam along top edge -->
+  <line x1="68" y1="68.8" x2="1052" y2="68.8" stroke="#d4a352" stroke-width="1.6" stroke-opacity="0.75"/>
+  <g font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+    <text x="68" y="95" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="700" fill="#d4a352">&gt;_</text>
+    <text x="94" y="95" font-size="13.5" font-weight="500" fill="#e6edf3">Sharma ji ka ITR ready karo</text>
+    <rect x="292" y="82" width="2" height="16" fill="#d4a352"/>
+
+    <rect x="916" y="77" width="56" height="28" rx="6" fill="#0d1117" stroke="#30363d"/>
+    <text x="944" y="94.5" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="600" fill="#9fb0c3">MIC</text>
+
+    <rect x="982" y="77" width="74" height="28" rx="6" fill="#136f50" stroke="#32b888"/>
+    <text x="1019" y="94.5" text-anchor="middle" font-size="11.5" font-weight="600" fill="#e6edf3">Run</text>
+  </g>
+
+  <!-- Left Pane: Live Activity Feed (x: 48..648, y: 126..356) -->
+  <rect x="48" y="126" width="600" height="230" rx="10" fill="#161b22" stroke="#30363d"/>
+  <g font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+    <circle cx="70" cy="146" r="3" fill="#32b888"/>
+    <text x="80" y="149.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="600" letter-spacing="1.2" fill="#9fb0c3">LIVE ACTIVITY FEED</text>
+
+    <rect x="526" y="135" width="104" height="21" rx="5" fill="#0c291e" stroke="#32b888" stroke-opacity="0.75"/>
+    <text x="578" y="149" text-anchor="middle" font-size="10" font-weight="600" fill="#6ee7b7">Verified Math</text>
+    <line x1="64" y1="163" x2="632" y2="163" stroke="#222831"/>
+
+    <!-- Vertical timeline rail -->
+    <line x1="80" y1="184" x2="80" y2="322" stroke="#30363d" stroke-width="1.5"/>
+
+    <!-- Row 1: TOOL -->
+    <circle cx="80" cy="192" r="4" fill="#818cf8"/>
+    <rect x="98" y="182" width="54" height="19" rx="4" fill="#1e1b4b" stroke="#6366f1" stroke-opacity="0.7"/>
+    <text x="125" y="195" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="600" fill="#c7d2fe">TOOL</text>
+    <text x="162" y="195" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" font-weight="600" fill="#e6edf3">tax.reconcile</text>
+    <text x="162" y="212" font-size="10.5" fill="#8b949e">Cross-checked Form 16 Part B, AIS JSON &amp; FD statements · 0.2 s</text>
+
+    <!-- Row 2: Highlighted Burnished Brass Variance Card -->
+    <rect x="94" y="226" width="538" height="54" rx="7" fill="#2a1d0b" fill-opacity="0.58" stroke="#d4a352" stroke-opacity="0.8"/>
+    <circle cx="80" cy="249" r="4.2" fill="#d4a352"/>
+    <rect x="106" y="236" width="60" height="19" rx="4" fill="#52370f" stroke="#d4a352" stroke-opacity="0.75"/>
+    <text x="136" y="249" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="600" fill="#fcd34d">RESULT</text>
+    <text x="176" y="249" font-size="12" font-weight="700" fill="#fcd34d">+₹14,200 Unreported FD &amp; Savings Interest Flagged</text>
+    <text x="176" y="268" font-size="10.5" fill="#cbd5e1">client_01_computation.xlsx · Staged DRAFT FOR CA REVIEW</text>
+
+    <!-- Row 3: DONE -->
+    <circle cx="80" cy="308" r="4" fill="#32b888"/>
+    <rect x="98" y="298" width="54" height="19" rx="4" fill="#0c291e" stroke="#32b888" stroke-opacity="0.75"/>
+    <text x="125" y="311" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="600" fill="#6ee7b7">DONE</text>
+    <text x="162" y="311" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" font-weight="600" fill="#e6edf3">tax.compute(FY2025-26.yaml)</text>
+    <text x="162" y="328" font-size="10.5" fill="#8b949e">Old vs. New regime u/s 115BAC compared · Audited SHA-256 chain</text>
+  </g>
+
+  <!-- Right Pane: Approvals - Executive Authorization Slip (x: 664..1072, y: 126..356) -->
+  <rect x="664" y="126" width="408" height="230" rx="10" fill="#161b22" stroke="#d4a352" stroke-opacity="0.72"/>
+  <g stroke="#d4a352" stroke-opacity="0.45" stroke-width="1" fill="none">
+    <path d="M 674 144 V 135 H 683"/>
+    <path d="M 1062 144 V 135 H 1053"/>
+    <path d="M 674 338 V 347 H 683"/>
+    <path d="M 1062 338 V 347 H 1053"/>
+  </g>
+  <g font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+    <circle cx="688" cy="147" r="3" fill="#d4a352"/>
+    <text x="698" y="150.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="600" letter-spacing="1.1" fill="#d4a352">HUMAN GATE · CONFIG/POLICY.YAML</text>
+    <text x="684" y="174" font-size="14" font-weight="700" fill="#e6edf3">Executive Authorization Slip</text>
+
+    <rect x="684" y="186" width="368" height="88" rx="7" fill="#0d1117" stroke="#30363d"/>
+    <text x="698" y="207" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="600" fill="#8b949e">ACTION</text>
+    <rect x="748" y="194" width="144" height="19" rx="4" fill="#2a1d0b" stroke="#d4a352" stroke-opacity="0.7"/>
+    <text x="820" y="207" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="600" fill="#fcd34d">outbox.queue_email</text>
+
+    <text x="698" y="232" font-size="11.5" font-weight="600" fill="#e6edf3">Draft follow-up to Sharma, R. (+₹14,200 note)</text>
+    <text x="698" y="253" font-size="10.5" fill="#9fb0c3">Attachment: client_01_computation.xlsx · Offline hold</text>
+
+    <rect x="684" y="286" width="218" height="32" rx="6" fill="#136f50" stroke="#32b888"/>
+    <text x="793" y="306" text-anchor="middle" font-size="11.5" font-weight="600" fill="#e6edf3">Approve and queue</text>
+
+    <rect x="912" y="286" width="140" height="32" rx="6" fill="#0d1117" stroke="#30363d"/>
+    <text x="982" y="306" text-anchor="middle" font-size="11.5" font-weight="500" fill="#9fb0c3">Reject</text>
+
+    <text x="684" y="339" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" fill="#8b949e">Shortcuts:  [A] Accept   [R] Decline</text>
+  </g>
+
+  <!-- Floating SpatialDock (x: 300..820, y: 368..412) -->
+  <rect x="300" y="368" width="520" height="44" rx="12" fill="#161b22" stroke="#30363d" stroke-width="1.2"/>
+
+  <!-- Docked Isometric 3x3 Speedcube Emblem -->
+  <g transform="translate(328, 390) scale(0.2)">
+    <polygon points="0,-78 68,-39 68,39 0,78 -68,39 -68,-39" fill="#0d1117" stroke="#30363d" stroke-width="4" stroke-linejoin="round"/>
+    <g stroke="#0d1117" stroke-width="2" stroke-linejoin="round">
+      <polygon points="0,-74 20,-62.5 0,-51 -20,-62.5" fill="#e6e1d6"/>
+      <polygon points="22,-61.3 42,-49.8 22,-38.3 2,-49.8" fill="#e6e1d6"/>
+      <polygon points="44,-48.6 64,-37.1 44,-25.6 24,-37.1" fill="#32b888"/>
+      <polygon points="-22,-61.3 -2,-49.8 -22,-38.3 -42,-49.8" fill="#e6e1d6"/>
+      <polygon points="0,-48.6 20,-37.1 0,-25.6 -20,-37.1" fill="#e6e1d6"/>
+      <polygon points="22,-35.9 42,-24.4 22,-12.9 2,-24.4" fill="#d94f4f"/>
+      <polygon points="-44,-48.6 -24,-37.1 -44,-25.6 -64,-37.1" fill="#32b888"/>
+      <polygon points="-22,-35.9 -2,-24.4 -22,-12.9 -42,-24.4" fill="#e6e1d6"/>
+      <polygon points="0,-23.2 20,-11.7 0,-0.2 -20,-11.7" fill="#e6e1d6"/>
+      <polygon points="-64,-34 -45,-23 -45,-1 -64,-12" fill="#e07b39"/>
+      <polygon points="-43,-21.8 -24,-10.8 -24,11.2 -43,0.2" fill="#d4a352"/>
+      <polygon points="-22,-9.6 -3,1.4 -3,23.4 -22,12.4" fill="#d4a352"/>
+      <polygon points="-64,-9.5 -45,1.5 -45,23.5 -64,12.5" fill="#e07b39"/>
+      <polygon points="-43,2.7 -24,13.7 -24,35.7 -43,24.7" fill="#32b888"/>
+      <polygon points="-22,14.9 -3,25.9 -3,47.9 -22,36.9" fill="#3b82f6"/>
+      <polygon points="-64,15 -45,26 -45,48 -64,37" fill="#e07b39"/>
+      <polygon points="-43,27.2 -24,38.2 -24,60.2 -43,49.2" fill="#32b888"/>
+      <polygon points="-22,39.4 -3,50.4 -3,72.4 -22,61.4" fill="#d4a352"/>
+      <polygon points="3,1.4 22,-9.6 22,12.4 3,23.4" fill="#3b82f6"/>
+      <polygon points="24,-10.8 43,-21.8 43,0.2 24,11.2" fill="#32b888"/>
+      <polygon points="45,-23 64,-34 64,-12 45,-1" fill="#d4a352"/>
+      <polygon points="3,25.9 22,14.9 22,36.9 3,47.9" fill="#d94f4f"/>
+      <polygon points="24,13.7 43,2.7 43,24.7 24,35.7" fill="#d94f4f"/>
+      <polygon points="45,1.5 64,-9.5 64,12.5 45,23.5" fill="#d94f4f"/>
+      <polygon points="3,50.4 22,39.4 22,61.4 3,72.4" fill="#d4a352"/>
+      <polygon points="24,38.2 43,27.2 43,49.2 24,60.2" fill="#d94f4f"/>
+      <polygon points="45,26 64,15 64,37 45,48" fill="#32b888"/>
+    </g>
+  </g>
+  <line x1="354" y1="378" x2="354" y2="402" stroke="#30363d"/>
+
+  <g font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11.5" font-weight="500">
+    <rect x="366" y="375" width="102" height="30" rx="7" fill="#0c291e" stroke="#32b888" stroke-opacity="0.7"/>
+    <circle cx="381" cy="390" r="2.8" fill="#32b888"/>
+    <text x="424" y="394" text-anchor="middle" font-weight="600" fill="#e6edf3">Workbench</text>
+
+    <text x="510" y="394" text-anchor="middle" fill="#9fb0c3">Approvals</text>
+    <rect x="546" y="381" width="18" height="18" rx="9" fill="#52370f" stroke="#d4a352" stroke-opacity="0.75"/>
+    <text x="555" y="393.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="#fcd34d">1</text>
+
+    <text x="606" y="394" text-anchor="middle" fill="#9fb0c3">Clients</text>
+    <text x="676" y="394" text-anchor="middle" fill="#9fb0c3">Audit</text>
+
+    <line x1="718" y1="378" x2="718" y2="402" stroke="#30363d"/>
+    <rect x="732" y="378" width="72" height="24" rx="6" fill="#0d1117" stroke="#30363d"/>
+    <text x="768" y="393.5" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="600" fill="#8b949e">Ctrl + K</text>
+  </g>
+
+  <!-- StatusBar (y: 422..452) -->
+  <line x1="28.5" y1="422" x2="1091.5" y2="422" stroke="#30363d"/>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" fill="#8b949e">
+    <circle cx="48" cy="437" r="3" fill="#32b888"/>
+    <text x="58" y="440.5" fill="#9fb0c3">Offline (0 external bytes)</text>
+    <text x="230" y="440.5">·  Outbox: 1 staged</text>
+    <text x="1072" y="440.5" text-anchor="end">Sidecar 127.0.0.1:8642  ·  qwen3:4b + qwen2.5vl:3b  ·  Esc x2 Kill Switch</text>
+  </g>
+</svg>
