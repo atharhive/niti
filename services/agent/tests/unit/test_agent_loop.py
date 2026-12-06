@@ -390,12 +390,12 @@ class TestContextInjection:
         assert "Sharma prefers the new regime." in system
         assert "Always reconcile AIS before computing." in system
 
-    async def test_planning_call_uses_think_mode(self) -> None:
+    async def test_planning_call_keeps_think_mode_off_for_demo_latency(self) -> None:
         reg = registry_with(
             Tool(name="pdf.extract", description="d", parameters={}, handler=lambda a: {})
         )
         llm = ScriptedLLM([PLAN, ChatResponse(content="done")])
         bus = RecordingBus()
         await run_agent("x", deps(llm, reg, bus), allowed_tools=["pdf.extract"])
-        assert llm.calls[0]["think"] is True
+        assert llm.calls[0]["think"] is False
         assert llm.calls[1]["think"] is False

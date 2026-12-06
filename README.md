@@ -2,258 +2,296 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="docs/assets/hero-light.svg">
-    <img src="docs/assets/hero-light.svg" alt="Niti: Policy and Principle. Autonomous local intelligence for Indian Chartered Accountants." width="100%">
+    <img src="docs/assets/hero-light.svg" alt="Niti: Policy and Principle. Local AI for Indian Chartered Accountants." width="100%">
   </picture>
 </p>
 
-<h3 align="center"><strong>Local-first autonomous AI agent for Indian Chartered Accountant firms.</strong></h3>
+<h3 align="center"><strong>Private, local-first AI assistance for Indian CA firms.</strong></h3>
 
 <p align="center">
-  Parse Maildir and source PDFs, compute Old vs. New regime workbooks, and drive TallyPrime on your own laptop with zero client bytes leaving the desk.
+  Turn tax documents into reviewable draft work, keep inference on your own machine, and operate configured desktop workflows such as TallyPrime.
 </p>
 
 <p align="center">
   <a href="https://tauri.app/"><img src="https://img.shields.io/badge/Tauri-v2-1f2937?style=flat-square&logo=tauri&logoColor=d4a352" alt="Tauri v2"></a>
   <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-19-1f2937?style=flat-square&logo=react&logoColor=61dafb" alt="React 19"></a>
   <a href="https://fastapi.tiangolo.com/"><img src="https://img.shields.io/badge/FastAPI-127.0.0.1%3A8642-1f2937?style=flat-square&logo=fastapi&logoColor=32b888" alt="FastAPI"></a>
-  <a href="https://ollama.com/"><img src="https://img.shields.io/badge/Ollama-localhost%3A11434-1f2937?style=flat-square" alt="Ollama"></a>
+  <a href="https://ollama.com/"><img src="https://img.shields.io/badge/Ollama-local%20inference-1f2937?style=flat-square" alt="Ollama"></a>
+  <img src="https://img.shields.io/badge/Python-3.12%2B-1f2937?style=flat-square&logo=python&logoColor=3776ab" alt="Python 3.12+">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-136f50?style=flat-square" alt="MIT License"></a>
 </p>
 
 <p align="center">
   <a href="#quickstart">Quickstart</a> &middot;
   <a href="#architecture">Architecture</a> &middot;
-  <a href="#safety-model">Safety Model</a> &middot;
-  <a href="#installers">Installers</a>
+  <a href="#capabilities">Capabilities</a> &middot;
+  <a href="#project-status">Project status</a>
 </p>
 
 ---
 
-CAs handle PAN records, Form 16 schedules, bank statements, and AIS filings that cannot leave the firm. Give Niti one voice or typed instruction and it handles extraction, reconciliation, computation, follow-up drafts, and Tally entries locally, pausing for partner sign-off before anything leaves the machine.
+# Niti (नीति)
 
-## Desktop Workbench
+**Niti is a local AI workbench for Indian CA firms.** It turns tax documents into reviewable draft computations and can operate configured desktop workflows such as TallyPrime, while keeping model inference and client-document processing on the firm's own machine.
 
-One focused offline desk pairing voice or text commands with live reconciliation evidence, an Executive Authorization Slip for outbound drafts, and a dockable spatial navigator.
+A CA's daily work can involve PANs, Form 16s, bank statements, AIS/26AS data, salaries, and investments. Niti is designed to help with the repeatable work around those records: find documents, extract figures, compare sources, prepare a draft computation, build a workbook, update a tracker, and stage follow-up for review.
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/ui-showcase-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="docs/assets/ui-showcase-light.svg">
-    <img src="docs/assets/ui-showcase-light.svg" alt="Niti desktop workbench showing command bar, live feed with verified math, Executive Authorization Slip, and SpatialDock" width="100%">
-  </picture>
-</p>
+The local model plans and chooses tools. Deterministic Python code computes rupee amounts. The CA reviews drafts and controls actions that require approval.
 
-## Reconcile & Compute Without Model Math
-
-Small models orchestrate steps (`Plan -> Act -> Observe -> Reflect`), while every rupee figure comes from tested Python parsers and versioned rule files (`config/tax_rules/FY2025-26.yaml`).
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/workflow-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="docs/assets/workflow-light.svg">
-    <img src="docs/assets/workflow-light.svg" alt="Deterministic ITR reconciliation flow from Maildir PDFs to computation workbook" width="100%">
-  </picture>
-</p>
-
-## Safety Model
-
-Every tool invocation is classified against `config/policy.yaml` before execution, flows run behind single-approval sign-off ([ADR-0006](docs/decisions/ADR-0006-vision-flow-approval-scope.md)), and every action writes a hash-linked entry into the audit log.
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/safety-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="docs/assets/safety-light.svg">
-    <img src="docs/assets/safety-light.svg" alt="Niti policy engine matrix and checkpointed TallyPrime vision loop" width="100%">
-  </picture>
-</p>
-
-<details>
-<summary><strong>Inspect config/policy.yaml rules &amp; fail-safe defaults</strong></summary>
-
-```yaml
-default_class: needs_approval
-
-rules:
-  - { tool: "*", action: "file.delete", class: forbidden }
-  - { tool: "*", action: "tax.file_return", class: forbidden }
-  - { tool: "*", action: "outbox.send_direct", class: forbidden }
-  - { tool: "outbox", action: "queue_email", class: needs_approval }
-  - { tool: "vision", action: "*", class: needs_approval }
-  - { tool: "mail", action: "*", class: auto }
-  - { tool: "pdf", action: "*", class: auto }
-  - { tool: "tax", action: "compute", class: auto }
-  - { tool: "tax", action: "reconcile", class: auto }
-  - { tool: "excel", action: "build_computation", class: auto }
-  - { tool: "calendar", action: "add_event", class: auto }
-  - { tool: "tracker", action: "update", class: auto }
-
-overrides:
-  vision_flow_approval_scope: "flow"
-```
-
-</details>
+> [!NOTE]
+> Niti is open source and this repository is public. Model inference and client-document processing use local Ollama by default. Network access is needed to download models and may be used for connectivity checks or sending email through a configured relay after CA approval.
 
 ## Architecture
 
-Three focused boundaries keep the Tauri UI thin, keep deterministic CA tools inside Python on `127.0.0.1:8642`, and isolate model inference on `localhost:11434`.
+The desktop shell presents the workflow. A loopback FastAPI sidecar coordinates the agent, deterministic CA tools, local storage, policy checks, and Ollama. The data path carries parsed evidence into reconciliation and computation; the control path streams events, checks permissions, and waits for human decisions.
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="docs/assets/architecture-light.svg">
-    <img src="docs/assets/architecture-light.svg" alt="Niti desktop, FastAPI sidecar, governance, and Ollama architecture diagram" width="100%">
-  </picture>
-</p>
+```mermaid
+flowchart TB
+    subgraph UI["Presentation layer · Tauri v2 · React 19 · TypeScript"]
+        CMD["Command bar · typed instruction"]
+        FEED["Activity feed · streamed events"]
+        APPROVAL_UI["Approval queue · review / edit / decide"]
+        CLIENT_UI["Client tracker · pending items"]
+        AUDIT_UI["Audit viewer · chain verification"]
+        VISION_UI["Vision overlay · action and checkpoint"]
+    end
 
-> [!IMPORTANT]
-> **Deterministic Arithmetic Guarantee ([ADR-0004](docs/decisions/ADR-0004-no-llm-arithmetic.md)):** Every rupee figure comes from tested Python, never from the model. Tool schemas accept enums and IDs only; `tax.reconcile` and `tax.compute` run pure deterministic arithmetic over `config/tax_rules/FY2025-26.yaml`.
+    subgraph APP["Local application boundary · 127.0.0.1:8642"]
+        API["FastAPI · commands / status / approvals"]
+        BUS["WebSocket event bus"]
+        AGENT["Agent loop · plan → act → observe → reflect"]
+        SKILLS["Skill loader · selected SKILL.md"]
+        TOOLS["Typed tool registry"]
+        POLICY["Policy classifier · auto / approval / forbidden"]
+        GATE["Human decision gate"]
+        AUDIT["Append-only SHA-256 audit chain"]
+        VISION["Vision state machine · one action per screenshot"]
+    end
 
-| Layer | Component | Responsibility |
-| :--- | :--- | :--- |
-| **Desktop Shell** | Tauri v2, React 19, TypeScript | Command bar, push-to-talk mic, live feed, approval queue, audit verifier, vision overlay |
-| **Sidecar Core** | FastAPI (`127.0.0.1:8642`), Agent Core, CA Tools | Bounded Plan-Act-Observe-Reflect loop (`1 tool / turn`), selective `SKILL.md` packs, Excel & SQLite |
-| **Governance** | `config/policy.yaml`, Approval Gate, SHA-256 Audit | Classifies every tool call, holds risky flows (`Esc x2` kill switch), chains screenshot hashes |
-| **Runtime & Egress** | Ollama (`localhost:11434`), SMTP, TallyPrime | Serves `qwen3:4b` text and `qwen2.5vl:3b` vision locally; sends only CA-approved email drafts |
+    subgraph DATA["Local data plane"]
+        MAIL["Maildir and selected PDF sources"]
+        PDF["PDF text and table extraction"]
+        PARSERS["Typed Form 16 / AIS / bank parsers"]
+        RECON["Source reconciliation · mismatch evidence"]
+        TAX["Pure Python tax engine · versioned YAML rules"]
+        XLSX["XLSX computation · draft for CA review"]
+        SQLITE[("SQLite · client memory / tracker / outbox")]
+        ICAL["Local iCalendar (.ics)"]
+    end
+
+    subgraph RUNTIME["Local model and device runtime"]
+        HARDWARE["Hardware detection · model recommendation"]
+        OLLAMA["Ollama · qwen3 text model"]
+        VLM["Ollama · qwen2.5vl vision model"]
+        VRAM["Model lifecycle · VRAM swap"]
+        DRIVER["Screen capture · validated input driver"]
+    end
+
+    REVIEWER["CA / reviewer"]
+    TALLY["TallyPrime · configured desktop workflow"]
+    SMTP["Configured SMTP relay"]
+
+    CMD --> API
+    API --> AGENT
+    AGENT <--> SKILLS
+    AGENT <-->|plan and tool selection| OLLAMA
+    AGENT -->|typed invocation| TOOLS
+    TOOLS --> POLICY
+    POLICY -->|approval required| GATE
+    GATE <--> APPROVAL_UI
+    REVIEWER --> APPROVAL_UI
+    AGENT --> BUS --> FEED
+    TOOLS --> MAIL --> PDF --> PARSERS --> RECON --> TAX --> XLSX
+    PARSERS --> SQLITE
+    RECON --> SQLITE
+    TAX --> SQLITE
+    TOOLS <--> SQLITE
+    TOOLS --> ICAL
+    TOOLS --> AUDIT
+    VISION --> AUDIT
+    AUDIT_UI --> AUDIT
+    AGENT --> VISION
+    VISION <-->|screenshot and one action| VLM
+    VISION --> DRIVER --> TALLY
+    VISION_UI -.-> VISION
+    HARDWARE --> VRAM
+    VRAM --> OLLAMA
+    VRAM --> VLM
+    SQLITE -->|approved messages only| SMTP
+```
 
 ## Capabilities
 
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <strong>Strict PDF &amp; Maildir Parsing</strong><br>
-      Extracts Form 16, bank statements, and AIS PDFs into validated typed models checked against committed ground truth.
-    </td>
-    <td width="50%" valign="top">
-      <strong>Old vs. New Regime Compute</strong><br>
-      Flags source variances, evaluates FY2025-26 slabs, rebates, and marginal relief, and stamps outputs <strong>DRAFT FOR CA REVIEW</strong>.
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <strong>Excel, Calendar &amp; Outbox</strong><br>
-      Builds formatted computation sheets, schedules <code>.ics</code> reminders, and flushes approved emails idempotently when back online.
-    </td>
-    <td width="50%" valign="top">
-      <strong>Offline Voice Input &amp; Summary</strong><br>
-      Transcribes English, Hindi, and Hinglish push-to-talk prompts via <code>faster-whisper</code> and speaks job summaries via Piper TTS.
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <strong>Hardware-Matched Local Models</strong><br>
-      Scans CPU, RAM, VRAM, and Apple Silicon unified memory on first run to recommend <code>1.7B</code> to <code>8B</code> Ollama tiers.
-    </td>
-    <td width="50%" valign="top">
-      <strong>Checkpointed TallyPrime Vision</strong><br>
-      Captures screens for <code>qwen2.5vl:3b</code> one JSON action at a time, gated by OpenCV checkpoints and <code>Esc</code> recovery.
-    </td>
-  </tr>
-</table>
+| Capability | What it does | Current scope |
+|---|---|---|
+| Document extraction | Processes the bundled synthetic office's Maildir data, extracts PDF text/tables, and parses Form 16, AIS, and bank records into validated models. | Deterministic parsers; current API confines PDF access to synthetic sample files. Importing arbitrary client documents is not enabled yet. |
+| Reconciliation and tax drafts | Compares salary, TDS, interest, and other income across sources; computes old/new regime estimates from versioned FY2025-26 rules. | Python arithmetic, never model arithmetic. Results are drafts; Niti does not file returns. |
+| Workbook and client workflow | Builds a formatted Excel computation, highlights discrepancies, updates a local tracker, and writes reminders to `.ics`. | Output is local and intended for CA review. |
+| Agent runtime | Plans work, calls typed tools one at a time, observes results, retries failures, repairs invalid calls, and hands off when its step budget is reached. | Selective `SKILL.md` injection and per-client SQLite memory. |
+| Voice adapters | Optional local speech-to-text and text-to-speech components for English, Hindi, and Hinglish. | Adapter code exists; live microphone capture and end-to-end UI wiring are incomplete. |
+| Desktop vision | Uses a local vision model to inspect a screen and execute one validated action before checking a known screen. | Scripted flows, checkpoints, retries, Esc recovery, and audit hashes; real Tally operation needs laptop verification. |
+| Approval and audit | Stages outbound email for CA review, applies policy to tool calls, and records events in a hash-linked audit log. | SMTP must be configured; consequential actions remain reviewable. |
+| Offline outbox | Queues approved drafts locally and supports idempotent flushing through the API. | A background reconnect watcher is not yet implemented. |
+| Hardware-aware models | Scans hardware, recommends a model tier, supports Ollama pull progress, and swaps text/vision models to manage VRAM. | Recommendation API and model client exist; onboarding install controls are incomplete. |
 
 <details>
 <summary><strong>Future scope</strong></summary>
 
-- **GST and TDS workflows:** GSTR-3B preparation, 26AS cross-checks, and TDS 194 deduplication on the same versioned YAML engine.
-- **Live firm mailboxes:** IMAP and SMTP adapters behind the existing `MailBackend` and `SmtpSender` interfaces.
-- **Fine-tuned compact models:** Domain-tuned small models for higher one-shot PDF extraction and GUI navigation accuracy.
-- **Multi-seat practice routing:** Shared firm trackers, per-seat policies, and partner sign-off queues.
-- **Drop-in `SKILL.md` packs &amp; general GUI flows:** Firm-authored workflow bundles and dynamic checkpoint discovery.
+Potential directions include GST and TDS workflows, IMAP support for firm mailboxes, CA-specific tuning of compact models, multi-seat practice deployments, richer app-agnostic desktop navigation, and shareable skill packs. These are roadmap ideas, not current capabilities.
 
 </details>
 
 ## Quickstart
 
-### 1. Browser Evaluation (No AI Model Required)
+The browser UI and Python sidecar are the fastest way to explore the repository. A bundled Sharma synthetic workflow runs without an AI model; current document tools are restricted to the bundled sample office. Model-backed agent tasks require Ollama.
 
-Parsers, reconcilers, tax computation, Excel workbooks, and tests run purely in deterministic Python:
+### Prerequisites
 
-```bash
-git clone https://github.com/atharhive/niti && cd niti
-make install                # Python sidecar core dependencies
-make dev                    # FastAPI sidecar on 127.0.0.1:8642
-cd apps/desktop && npm install && npm run dev
-# open http://localhost:1420
-```
+- Python 3.12 or newer
+- [`uv`](https://docs.astral.sh/uv/getting-started/installation/)
+- Node.js 22 or newer with npm
+- Ollama only for model-backed agent tasks
 
-### 2. Full Stack (Agent Loop, Voice, Vision, Tally)
+### 1. Clone and install
 
 ```bash
+git clone https://github.com/atharhive/niti.git
+cd niti
 make install
-cd services/agent && uv pip install -e ".[voice]" -e ".[vision]"
-ollama pull qwen3:4b && ollama pull qwen2.5vl:3b
-# voice: install Piper CLI + voices from rhasspy/piper-voices (see docs/DEMO.md)
-# email: set NITI_SMTP_HOST / NITI_SMTP_USER / NITI_SMTP_PASSWORD
-make dev & cd apps/desktop && npm run dev
 ```
 
-### Installers
+### 2. Start the API
 
-Tagging `v*` triggers `.github/workflows/release.yml` to PyInstaller-bundle the sidecar and publish native Tauri installers for Linux, Windows, and macOS under GitHub Releases. Point installed binaries at Ollama (`localhost:11434`) with `qwen3:4b` and `qwen2.5vl:3b`.
+Open terminal 1 in the repository root:
 
-> [!NOTE]
-> Heavy voice and screen automation dependencies live in optional extras (`[voice]`, `[vision]`, [ADR-0002](docs/decisions/ADR-0002-voice-extras-are-optional.md)). The core package stays MIT-clean and runs headless tests with zero GPU or display.
-
-<details>
-<summary><strong>Hardware tier matrix (config/models.yaml: 1.7B to 8B) &amp; minimum specs</strong></summary>
-
-Requires **Python 3.12+**, **Node 22+**, and **16 GB RAM** for comfortable `standard` execution (`thinking_mode: false`, `keep_alive_minutes: 5`):
-
-| Tier | Text Model | Vision Model | Hardware Match Clause |
-| :--- | :--- | :--- | :--- |
-| `lite` | `qwen3:1.7b` | `null` | `gpu: absent`, `max_ram_gb: 8` |
-| `standard` | `qwen3:4b` | `qwen2.5vl:3b` | `min_vram_gb: 4` or `min_ram_gb: 16` |
-| `best` | `qwen3:8b` | `qwen2.5vl:3b` | `min_vram_gb: 8` or Apple Silicon `min_ram_gb: 16` |
-
-</details>
-
-## Measured Evidence
-
-`eval/run_eval.py` runs 20 byte-deterministic synthetic clients (`seed=2026`) against committed ground truth (`truth.json`).
-
-| Metric | Measured Result | Scope |
-| :--- | :--- | :--- |
-| **Synthetic Client Eval** | `20` clients, `5/5` mismatches (`100%` precision/recall) | `eval/run_eval.py` with `100%` exact parser field match (`make eval`) |
-| **Pipeline Latency** | `~0.2 s` per client | Compared against `~45 min` user-supplied manual baseline |
-| **Python Test Suite** | `272` passing, `mypy --strict`, `92%` coverage | Mocked protocol fakes; zero GPU or network (`make coverage` gate: `85%`) |
-| **Desktop Frontend** | Vitest + `tsc --noEmit` + Vite build clean | Verified offline typography and React UI checks in `apps/desktop` |
-
-<details>
-<summary><strong>Known limitations, repository layout, ADRs &amp; development commands</strong></summary>
-
-### Honest Limitations
-- **Desktop hardware steps ([docs/DEMO.md](docs/DEMO.md)):** Ollama pulls, Rust/Tauri native builds, real Tally vision checks (`9/10` pass gate), Piper voices, SMTP credentials, and reference templates (`gateway.png`, `ledger_form.png`, `ledger_list.png`) are exercised on a local laptop rather than headless CI.
-- **Release installer pipeline:** `.github/workflows/release.yml` is template-grade around PyInstaller sidecar packaging until validated on a tagged release.
-- **Mandatory CA sign-off ([ADR-0003](docs/decisions/ADR-0003-tax-rules-as-versioned-data.md)):** All computations carry `DRAFT FOR CA REVIEW`; a Chartered Accountant must review before filing.
-- **Model &amp; vision bounds:** Agent planning targets `qwen3:4b` (`qwen3:8b` on `8 GB+` VRAM) and vision automation navigates checkpointed flows rather than open-ended GUIs.
-
-### Repository Layout
-```text
-apps/desktop/       Tauri v2 + React 19 + TypeScript UI & Rust sidecar host
-services/agent/     FastAPI sidecar, agent loop, CA tools, vision/voice adapters, 272 tests
-config/             models.yaml, policy.yaml, tax_rules/FY2025-26.yaml
-data/samples/       20 synthetic client folders + ground-truth JSON
-eval/ & scripts/    Evaluation harness, fixture generator, Tally rehearsal runner
-docs/               ARCHITECTURE.md, DEMO.md, assets/, research/, decisions/
-```
-
-### Architecture Decisions (ADRs)
-1. [ADR-0001: MIT license for core code](docs/decisions/ADR-0001-mit-license.md)
-2. [ADR-0002: Voice and vision extras stay optional](docs/decisions/ADR-0002-voice-extras-are-optional.md)
-3. [ADR-0003: Tax rules stored as versioned YAML data](docs/decisions/ADR-0003-tax-rules-as-versioned-data.md)
-4. [ADR-0004: Zero LLM arithmetic (pure Python engine)](docs/decisions/ADR-0004-no-llm-arithmetic.md)
-5. [ADR-0005: Tauri v2 shell with bundled FastAPI sidecar](docs/decisions/ADR-0005-tauri-sidecar-shell.md)
-6. [ADR-0006: Flow-level approval scope with Esc x2 kill switch](docs/decisions/ADR-0006-vision-flow-approval-scope.md)
-
-### Verification &amp; Research Lineage
 ```bash
-make test && make lint && make typecheck && make coverage
-make samples && make eval
-cd apps/desktop && npm test && npm run typecheck
+make dev
 ```
-Pattern references documented in `docs/research/` (no upstream code copied): [UI-TARS-desktop](https://github.com/bytedance/UI-TARS-desktop) (`Apache-2.0`), [tauri-fastapi-full-stack-template](https://github.com/fudanglp/tauri-fastapi-full-stack-template) (`MIT`), [example-tauri-python-server-sidecar](https://github.com/dieharders/example-tauri-python-server-sidecar), [jan](https://github.com/janhq/jan) (`Apache-2.0`), [openclaw](https://github.com/openclaw/openclaw) (`MIT`), and [hermes-agent](https://github.com/NousResearch/hermes-agent) (`MIT`).
+
+The sidecar binds to `127.0.0.1:8642`. Check readiness:
+
+```bash
+curl http://127.0.0.1:8642/health
+```
+
+Expected response: `{"status":"ok"}`.
+
+### 3. Start the web UI
+
+Open terminal 2 in the repository root:
+
+```bash
+cd apps/desktop
+npm ci
+npm run dev
+```
+
+Open the local URL printed by Vite, usually `http://localhost:1420`. Keep both terminals running. The **Run Sharma sample (no model)** button exercises deterministic processing on synthetic documents.
+
+### 4. Enable model-backed tasks (optional)
+
+Install and start [Ollama](https://ollama.com), then download the local demo models:
+
+```bash
+ollama pull qwen3:4b
+ollama pull qwen2.5vl:3b
+```
+
+Niti uses Ollama at `http://localhost:11434`. Model downloads require network access; inference runs through the local Ollama service.
+
+### Optional voice and vision dependencies
+
+On a computer with audio devices or a desktop display, install the optional adapters:
+
+```bash
+cd services/agent
+uv pip install -e '.[voice,vision]'
+```
+
+Piper is GPL-3.0 and remains optional. See [`docs/DEMO.md`](docs/DEMO.md) for voice-model setup, Tally checkpoint captures, rehearsal steps, and platform-specific notes.
+
+### Development checks
+
+From the repository root:
+
+```bash
+make test
+make lint
+make typecheck
+make coverage
+make samples
+make eval
+```
+
+Frontend checks:
+
+```bash
+cd apps/desktop
+npm run test
+npx tsc --noEmit
+npm run build
+```
+
+## Evaluation
+
+The harness processes 20 generated clients with fixed-seed synthetic ground truth and planted discrepancies. Results describe parser agreement and mismatch detection on generated documents; they are not a benchmark of real client records or model judgement.
+
+```bash
+make eval
+```
+
+See [`eval/report.md`](eval/report.md) for the recorded run.
+
+## Project status and limitations
+
+> [!WARNING]
+> Tax outputs are drafts for CA review. Verify applicable rules before relying on any calculation. Niti does not file returns.
+
+- The current API confines PDF access to the bundled synthetic sample office; importing arbitrary client documents is not enabled yet.
+- Tauri/Rust packaging and real Tally operation require a desktop environment and have not been verified in headless CI.
+- The microphone button is not connected to live capture in the current UI. STT/TTS adapters exist, but user-facing voice integration still needs wiring.
+- The onboarding UI does not yet install or switch models. Hardware recommendation and Ollama client APIs are available.
+- The outbox supports queuing and idempotent flushing, but no background reconnect watcher currently triggers it automatically.
+- Vision mode follows configured flows and checkpoints; it is not a general-purpose computer-use agent for arbitrary screens.
+- The release workflow is present, but end-to-end packaging still needs validation on each target platform. There are no published GitHub Releases or prebuilt installers yet.
+- Synthetic evaluation is not evidence of real-world tax accuracy. A CA must review computations and source documents.
+
+See [`docs/DEMO.md`](docs/DEMO.md) for laptop setup and verification steps.
+
+<details>
+<summary><strong>Repository layout</strong></summary>
+
+```text
+apps/desktop/               Tauri v2 + React + TypeScript UI
+  src/features/             command, feed, approvals, clients, audit, onboarding, status
+  src-tauri/                Rust host for the Python sidecar
+services/agent/             FastAPI sidecar and agent runtime
+  niti/core/                agent loop, event bus, skill loader
+  niti/tools/               mail, parsers, tax, Excel, calendar, outbox, registry
+  niti/operators/            vision actions, checkpoints, laptop adapters
+  niti/llm/                  hardware scan, model tiers, Ollama client, VRAM swap
+  niti/voice/                optional STT and TTS adapters
+tests/                       unit and integration tests with fakes
+config/                      model, policy, and versioned tax rules
+data/samples/                synthetic clients and ground truth
+eval/                        evaluation harness and report
+scripts/                     synthetic data generator and rehearsal runner
+docs/                        architecture, research, ADRs, demo runbook
+```
 
 </details>
+
+<details>
+<summary><strong>Research references and architecture decisions</strong></summary>
+
+Research notes in [`docs/research/`](docs/research/) cover UI-TARS Desktop, OpenClaw, Hermes Agent, Jan, and Tauri/Python sidecar references. Architecture decisions are recorded in [`docs/decisions/`](docs/decisions/).
+
+</details>
+
+## Contributing
+
+Issues and pull requests are welcome. Include the problem being solved, tests for behavior changes, and platform details for desktop, voice, or vision work. Run applicable checks before opening a pull request. Never commit real client records, personal data, model weights, or credentials.
 
 ## License
 
-MIT ([LICENSE](LICENSE)). Optional voice synthesis ([Piper](https://github.com/rhasspy/piper)) is `GPL-3.0`, stays excluded from core dependencies, and installs separately via `[voice]` ([ADR-0002](docs/decisions/ADR-0002-voice-extras-are-optional.md)).
+MIT. See [`LICENSE`](LICENSE). Piper is GPL-3.0 and remains an optional, separately installed component.
