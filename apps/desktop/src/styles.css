@@ -1,8 +1,10 @@
 @import "tailwindcss";
+@import "./styles/themes.css";
+@import "./styles/tokens.css";
 
 /* Niti: clean, calm, professional. A CA's tool, not a toy. */
 
-/* Niti workstation theme */
+/* Legacy workstation theme tokens (preserved until Phases 2-5 migration) */
 @theme {
   --color-slate-950: #050505;
   --color-slate-900: #101112;
@@ -14,7 +16,11 @@
   --color-slate-200: #f0f0f0;
   --color-slate-100: #fff;
 }
-:root { color-scheme: dark; font-family: Inter, "Segoe UI", sans-serif; }
+
+:root {
+  font-family: var(--font-sans);
+}
+
 #root > div > header {
   padding: 16px clamp(16px, 4vw, 68px);
   background: #080808;
@@ -46,7 +52,7 @@
 }
 #root form input { background: #0c0d0e; min-width: 0; }
 .niti-label, .niti-feed-title {
-  font: 500 13px/1.4 Consolas, monospace;
+  font: 500 13px/1.4 var(--font-mono);
   color: #abafb4;
   letter-spacing: .025em;
 }
@@ -58,7 +64,6 @@
   #root main > div.flex { flex-wrap: wrap; }
   #root main { gap: 12px; }
 }
-
 
 /* Niti workspace: one gold line in the action area */
 #root main > div:first-child {

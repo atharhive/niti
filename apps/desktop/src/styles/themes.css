@@ -1,0 +1,119 @@
+/* ==========================================================================
+   Niti Semantic Theme Surfaces
+   Obsidian Graphite (default dark) & Warm Archival Stone (daytime CA mode)
+   ========================================================================== */
+
+:root,
+[data-theme="obsidian"] {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --niti-canvas: #090b0e;
+  --niti-surface: #111419;
+  --niti-surface-elevated: #181c23;
+  --niti-surface-hover: #1f252e;
+  --niti-surface-active: #252c37;
+
+  /* Borders & Specular Lighting */
+  --niti-hairline: rgba(255, 255, 255, 0.08);
+  --niti-hairline-strong: rgba(255, 255, 255, 0.14);
+  --niti-specular-top: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+
+  /* Typography */
+  --niti-text-primary: #f2f4f7;
+  --niti-text-secondary: #8b94a3;
+  --niti-text-tertiary: #667080;
+
+  /* Brand Precision Accent (Sovereign Brass) */
+  --niti-accent: #c8a46b;
+  --niti-accent-ink: #090b0e;
+  --niti-accent-text: #d9bb88;
+  --niti-accent-soft: rgba(200, 164, 107, 0.12);
+  --niti-accent-border: rgba(200, 164, 107, 0.34);
+
+  /* Brushed Metallic Silver Accent (Harmonized with 3D Cube) */
+  --niti-silver: #c9d1dc;
+  --niti-silver-soft: rgba(201, 209, 220, 0.1);
+  --niti-silver-border: rgba(201, 209, 220, 0.22);
+
+  /* Semantic Statuses */
+  --niti-verified: #2fb380;
+  --niti-verified-text: #4fd19d;
+  --niti-verified-soft: rgba(47, 179, 128, 0.12);
+  --niti-verified-border: rgba(47, 179, 128, 0.32);
+
+  --niti-approval: #e09f3e;
+  --niti-approval-text: #edb866;
+  --niti-approval-soft: rgba(224, 159, 62, 0.12);
+  --niti-approval-border: rgba(224, 159, 62, 0.34);
+
+  --niti-alert: #df5a5a;
+  --niti-alert-text: #ed7d7d;
+  --niti-alert-soft: rgba(223, 90, 90, 0.12);
+  --niti-alert-hover: rgba(223, 90, 90, 0.2);
+  --niti-alert-border: rgba(223, 90, 90, 0.34);
+
+  /* Focus, Overlays & Motion Helpers */
+  --niti-focus-ring: rgba(200, 164, 107, 0.72);
+  --niti-backdrop: rgba(5, 7, 10, 0.72);
+  --niti-shadow-elevated: 0 20px 48px rgba(0, 0, 0, 0.56);
+  --niti-skeleton-base: rgba(255, 255, 255, 0.05);
+  --niti-skeleton-shine: rgba(255, 255, 255, 0.1);
+}
+
+[data-theme="stone"] {
+  color-scheme: light;
+
+  /* Surfaces */
+  --niti-canvas: #f3f2ee;
+  --niti-surface: #faf9f6;
+  --niti-surface-elevated: #ffffff;
+  --niti-surface-hover: #efede7;
+  --niti-surface-active: #e7e4dc;
+
+  /* Borders & Specular Lighting */
+  --niti-hairline: rgba(17, 20, 25, 0.09);
+  --niti-hairline-strong: rgba(17, 20, 25, 0.16);
+  --niti-specular-top: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+
+  /* Typography */
+  --niti-text-primary: #12151a;
+  --niti-text-secondary: #5b6472;
+  --niti-text-tertiary: #757e8c;
+
+  /* Brand Precision Accent (Sovereign Brass) */
+  --niti-accent: #9a7438;
+  --niti-accent-ink: #faf9f6;
+  --niti-accent-text: #7d5c28;
+  --niti-accent-soft: rgba(154, 116, 56, 0.11);
+  --niti-accent-border: rgba(154, 116, 56, 0.34);
+
+  /* Brushed Metallic Silver Accent */
+  --niti-silver: #475261;
+  --niti-silver-soft: rgba(71, 82, 97, 0.08);
+  --niti-silver-border: rgba(71, 82, 97, 0.22);
+
+  /* Semantic Statuses (base tokens preserved, text tuned for light contrast) */
+  --niti-verified: #2fb380;
+  --niti-verified-text: #166e4c;
+  --niti-verified-soft: rgba(47, 179, 128, 0.12);
+  --niti-verified-border: rgba(47, 179, 128, 0.34);
+
+  --niti-approval: #e09f3e;
+  --niti-approval-text: #8c5a12;
+  --niti-approval-soft: rgba(224, 159, 62, 0.14);
+  --niti-approval-border: rgba(224, 159, 62, 0.38);
+
+  --niti-alert: #df5a5a;
+  --niti-alert-text: #a52b2b;
+  --niti-alert-soft: rgba(223, 90, 90, 0.12);
+  --niti-alert-hover: rgba(223, 90, 90, 0.18);
+  --niti-alert-border: rgba(223, 90, 90, 0.34);
+
+  /* Focus, Overlays & Motion Helpers */
+  --niti-focus-ring: rgba(154, 116, 56, 0.65);
+  --niti-backdrop: rgba(18, 21, 26, 0.32);
+  --niti-shadow-elevated: 0 18px 42px rgba(18, 21, 26, 0.14);
+  --niti-skeleton-base: rgba(17, 20, 25, 0.06);
+  --niti-skeleton-shine: rgba(255, 255, 255, 0.65);
+}
