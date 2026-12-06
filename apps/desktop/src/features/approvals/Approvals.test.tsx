@@ -19,7 +19,7 @@ describe("Approvals", () => {
   it("approve and reject call the resolver with the right decision", () => {
     const onResolve = vi.fn();
     render(<Approvals items={[item]} onResolve={onResolve} />);
-    fireEvent.click(screen.getByText("Approve"));
+    fireEvent.click(screen.getByRole("button", { name: "Approve and queue" }));
     expect(onResolve).toHaveBeenCalledWith("abc123", "approve");
     fireEvent.click(screen.getByText("Reject"));
     expect(onResolve).toHaveBeenCalledWith("abc123", "reject");

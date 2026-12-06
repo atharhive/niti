@@ -22,8 +22,7 @@ from pydantic import BaseModel, ConfigDict
 from starlette.middleware.base import RequestResponseEndpoint
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from niti.approvals.policy import Policy,ActionClass, classify
-from niti.llm.ollama import ToolCall
+from niti.approvals.policy import ActionClass, Policy, classify
 from niti.approvals.queue import AsyncApprovalGate
 from niti.config import config_dir, repo_root
 from niti.core.events import EventBus, StepEvent
@@ -31,6 +30,7 @@ from niti.core.loop import AgentDeps, AgentOutcome, LLMProtocol, run_agent
 from niti.core.skills import load_skills, select_skills
 from niti.llm.hardware import HardwareInfo
 from niti.llm.models import ModelCatalog, ModelChoice, recommend_model
+from niti.llm.ollama import ToolCall
 from niti.tools.outbox_sender import Connectivity, SmtpSender, flush_outbox
 from niti.tools.registry import ToolRegistry
 from niti.tools.wiring import Services, build_default_registry
@@ -159,18 +159,19 @@ def create_app(ctx: AppContext) -> FastAPI:
             )
             try:
                 output, _ = await asyncio.wait_for(process.communicate(), timeout=300)
-            except asyncio.TimeoutError:
+            except TimeoutError as err:
                 if process.returncode is None:
                     process.kill()
                 await process.wait()
-                raise HTTPException(504, "Tally navigation timed out.")
+                raise HTTPException(504, "Tally navigation timed out.") from err
 
             log = output.decode(errors="replace")
             if process.returncode != 0:
                 logging.getLogger(__name__).warning("Tally navigation failed\n%s", log)
                 detail = next(
                     (line for line in log.splitlines() if line.startswith("Live result:")),
-                    "Navigation failed. Check that Tally is at the Gateway with Create highlighted.",
+                    "Navigation failed. Check that Tally is at the Gateway "
+                    "with Create highlighted.",
                 )
                 raise HTTPException(409, detail)
 
@@ -422,10 +423,12 @@ def build_default_app() -> FastAPI:
             "tracker.update",
             {"client_id": client_id, "status": "Draft for CA review", "pending_items": fields},
         )
-        if "savings_interest" in fields:
-            if classify("outbox.queue_email", ctx.policy) is ActionClass.NEEDS_APPROVAL:
-                if sample_email_task is None or sample_email_task.done():
-                    sample_email_task = asyncio.create_task(review_sample_email())
+        if (
+            "savings_interest" in fields
+            and classify("outbox.queue_email", ctx.policy) is ActionClass.NEEDS_APPROVAL
+            and (sample_email_task is None or sample_email_task.done())
+        ):
+            sample_email_task = asyncio.create_task(review_sample_email())
         return [
             StepEvent(
                 kind="tool_result",
