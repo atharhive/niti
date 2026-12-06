@@ -46,78 +46,15 @@ The local model plans and chooses tools. Deterministic Python code computes rupe
 The desktop shell presents the workflow. A loopback FastAPI sidecar coordinates the agent, deterministic CA tools, local storage, policy checks, and Ollama. The data path carries parsed evidence into reconciliation and computation; the control path streams events, checks permissions, and waits for human decisions.
 
 ```mermaid
-flowchart TB
-    subgraph UI["Presentation layer · Tauri v2 · React 19 · TypeScript"]
-        CMD["Command bar · typed instruction"]
-        FEED["Activity feed · streamed events"]
-        APPROVAL_UI["Approval queue · review / edit / decide"]
-        CLIENT_UI["Client tracker · pending items"]
-        AUDIT_UI["Audit viewer · chain verification"]
-        VISION_UI["Vision overlay · action and checkpoint"]
-    end
-
-    subgraph APP["Local application boundary · 127.0.0.1:8642"]
-        API["FastAPI · commands / status / approvals"]
-        BUS["WebSocket event bus"]
-        AGENT["Agent loop · plan → act → observe → reflect"]
-        SKILLS["Skill loader · selected SKILL.md"]
-        TOOLS["Typed tool registry"]
-        POLICY["Policy classifier · auto / approval / forbidden"]
-        GATE["Human decision gate"]
-        AUDIT["Append-only SHA-256 audit chain"]
-        VISION["Vision state machine · one action per screenshot"]
-    end
-
-    subgraph DATA["Local data plane"]
-        MAIL["Maildir and selected PDF sources"]
-        PDF["PDF text and table extraction"]
-        PARSERS["Typed Form 16 / AIS / bank parsers"]
-        RECON["Source reconciliation · mismatch evidence"]
-        TAX["Pure Python tax engine · versioned YAML rules"]
-        XLSX["XLSX computation · draft for CA review"]
-        SQLITE[("SQLite · client memory / tracker / outbox")]
-        ICAL["Local iCalendar (.ics)"]
-    end
-
-    subgraph RUNTIME["Local model and device runtime"]
-        HARDWARE["Hardware detection · model recommendation"]
-        OLLAMA["Ollama · qwen3 text model"]
-        VLM["Ollama · qwen2.5vl vision model"]
-        VRAM["Model lifecycle · VRAM swap"]
-        DRIVER["Screen capture · validated input driver"]
-    end
-
-    REVIEWER["CA / reviewer"]
-    TALLY["TallyPrime · configured desktop workflow"]
-    SMTP["Configured SMTP relay"]
-
-    CMD --> API
-    API --> AGENT
-    AGENT <--> SKILLS
-    AGENT <-->|plan and tool selection| OLLAMA
-    AGENT -->|typed invocation| TOOLS
-    TOOLS --> POLICY
-    POLICY -->|approval required| GATE
-    GATE <--> APPROVAL_UI
-    REVIEWER --> APPROVAL_UI
-    AGENT --> BUS --> FEED
-    TOOLS --> MAIL --> PDF --> PARSERS --> RECON --> TAX --> XLSX
-    PARSERS --> SQLITE
-    RECON --> SQLITE
-    TAX --> SQLITE
-    TOOLS <--> SQLITE
-    TOOLS --> ICAL
-    TOOLS --> AUDIT
-    VISION --> AUDIT
-    AUDIT_UI --> AUDIT
-    AGENT --> VISION
-    VISION <-->|screenshot and one action| VLM
-    VISION --> DRIVER --> TALLY
-    VISION_UI -.-> VISION
-    HARDWARE --> VRAM
-    VRAM --> OLLAMA
-    VRAM --> VLM
-    SQLITE -->|approved messages only| SMTP
+flowchart LR
+    CA["CA · desktop UI<br/>command / review / activity"] --> API["Loopback FastAPI<br/>agent + event stream"]
+    API --> TOOLS["Typed tools<br/>policy + approvals + audit"]
+    TOOLS --> DOCS["Synthetic sample docs<br/>PDF → parse → reconcile"]
+    DOCS --> TAX["Python tax rules<br/>draft workbook"]
+    TAX --> STORE[("SQLite<br/>tracker / memory / outbox")]
+    API <-->|local inference| OLLAMA["Ollama<br/>text + vision"]
+    API --> VISION["Checkpointed vision"] --> TALLY["TallyPrime"]
+    STORE -->|CA-approved email| SMTP["SMTP relay"]
 ```
 
 ## Capabilities
