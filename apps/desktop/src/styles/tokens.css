@@ -82,3 +82,33 @@
     opacity: 0;
   }
 }
+
+/* Subtle hover-only 6px corporate scrollbar */
+.niti-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+
+.niti-scrollbar:hover,
+.niti-scrollbar:focus-within {
+  scrollbar-color: var(--niti-hairline-strong) transparent;
+}
+
+.niti-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.niti-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.niti-scrollbar::-webkit-scrollbar-thumb {
+  background-color: transparent;
+  border-radius: 9999px;
+}
+
+.niti-scrollbar:hover::-webkit-scrollbar-thumb,
+.niti-scrollbar:focus-within::-webkit-scrollbar-thumb {
+  background-color: var(--niti-hairline-strong);
+}

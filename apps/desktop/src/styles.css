@@ -4,7 +4,7 @@
 
 /* Niti: clean, calm, professional. A CA's tool, not a toy. */
 
-/* Legacy workstation theme tokens (preserved until Phases 2-5 migration) */
+/* Legacy workstation theme tokens (preserved until Phases 4-5 feature migration) */
 @theme {
   --color-slate-950: #050505;
   --color-slate-900: #101112;
@@ -21,56 +21,80 @@
   font-family: var(--font-sans);
 }
 
-#root > div > header {
-  padding: 16px clamp(16px, 4vw, 68px);
-  background: #080808;
+html,
+body,
+#root {
+  height: 100%;
+  background-color: var(--niti-canvas);
+  color: var(--niti-text-primary);
 }
-#root > div > header h1 {
-  font: 500 32px/1 Georgia, serif;
-  letter-spacing: -.05em;
+
+.niti-workspace-stack > div,
+.niti-workspace-stack > section,
+.niti-workspace-stack > form {
+  flex-shrink: 0;
 }
-#root nav button { border-radius: 6px; }
-#root main {
-  width: min(100%, 1300px);
-  margin-inline: auto;
-  padding: clamp(16px, 3vw, 42px);
-  overflow-y: auto;
+
+.niti-workspace-stack > div.flex-1 {
+  min-height: 150px;
 }
-#root main > div, #root main > section, #root main > form { flex-shrink: 0; }
-#root main > div.flex-1 { min-height: 150px; }
+
 #root main button[class*="bg-sky-"] {
-  background: #f0f0f0;
-  color: #141516;
-  border: 1px solid #fff;
+  background: var(--niti-text-primary);
+  color: var(--niti-canvas);
+  border: 1px solid var(--niti-hairline-strong);
   border-radius: 6px;
   font-weight: 600;
 }
-#root main button[class*="bg-sky-"]:hover { background: #d9d9dc; }
-#root :is(button, a, input):focus-visible {
-  outline: 2px solid #9281f7;
-  outline-offset: 2px;
-}
-#root form input { background: #0c0d0e; min-width: 0; }
-.niti-label, .niti-feed-title {
-  font: 500 13px/1.4 var(--font-mono);
-  color: #abafb4;
-  letter-spacing: .025em;
-}
-.niti-label { margin-bottom: -8px; }
-.niti-feed-title { padding: 14px 16px; border-bottom: 1px solid #292d30; }
-#root main [role="status"] { color: #baa7ff; }
-@media (max-width: 680px) {
-  #root > div > header { flex-wrap: wrap; gap: 12px; }
-  #root main > div.flex { flex-wrap: wrap; }
-  #root main { gap: 12px; }
+
+#root main button[class*="bg-sky-"]:hover {
+  filter: brightness(0.92);
 }
 
-/* Niti workspace: one gold line in the action area */
-#root main > div:first-child {
+#root :is(button, a, input):focus-visible {
+  outline: 2px solid var(--niti-focus-ring);
+  outline-offset: 2px;
+}
+
+#root form input {
+  background: var(--niti-surface);
+  color: var(--niti-text-primary);
+  min-width: 0;
+}
+
+.niti-label,
+.niti-feed-title {
+  font: 500 13px/1.4 var(--font-mono);
+  color: var(--niti-text-secondary);
+  letter-spacing: 0.025em;
+}
+
+.niti-label {
+  margin-bottom: -8px;
+}
+
+.niti-feed-title {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--niti-hairline);
+}
+
+#root main [role="status"] {
+  color: var(--niti-accent-text);
+}
+
+@media (max-width: 680px) {
+  #root main > div.flex {
+    flex-wrap: wrap;
+  }
+}
+
+/* Niti workspace: subtle ledger watermark in the action area */
+.niti-action-area {
   position: relative;
   isolation: isolate;
 }
-#root main > div:first-child::before {
+
+.niti-action-area::before {
   content: "";
   position: absolute;
   z-index: -1;
@@ -80,7 +104,15 @@
   height: clamp(84px, 8vw, 124px);
   background: url("/niti-ledger-light.svg") center / contain no-repeat;
   pointer-events: none;
+  opacity: 0.85;
 }
+
+[data-theme="stone"] .niti-action-area::before {
+  opacity: 0.35;
+}
+
 @media (max-width: 760px) {
-  #root main > div:first-child::before { display: none; }
+  .niti-action-area::before {
+    display: none;
+  }
 }

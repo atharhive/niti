@@ -7,26 +7,34 @@ import type {
   StepEvent,
 } from "./lib/api";
 import { api } from "./lib/api";
+import { useGlobalShortcuts } from "./lib/shortcuts";
 import { connectJobEvents } from "./lib/ws";
-import { Audit } from "./features/audit/Audit";
 import { Approvals } from "./features/approvals/Approvals";
-import { Clients } from "./features/clients/Clients";
+import { Audit } from "./features/audit/Audit";
+import { Clients, type TrackerRow } from "./features/clients/Clients";
 import { CommandBar } from "./features/command/CommandBar";
 import { Feed } from "./features/feed/Feed";
 import { Onboarding } from "./features/onboarding/Onboarding";
 import { StatusBar } from "./features/status/StatusBar";
+import {
+  AppShell,
+  NAV_ITEMS,
+  NavRail,
+  TitleBar,
+  applyTheme,
+  readStoredTheme,
+  type NavSectionId,
+  type ThemeMode,
+} from "./shared/layout";
+import { MotionProvider } from "./shared/motion";
 
-type Tab = "feed" | "approvals" | "clients" | "audit";
-
-type TrackerRow = {
-  client_id: string;
-  status: string;
-  pending_items: string[];
-};
+type Tab = NavSectionId;
 
 export default function App() {
   const [status, setStatus] = useState<StatusInfo | null>(null);
-  const [recommendation, setRecommendation] = useState<Recommendation | null>(null);
+  const [recommendation, setRecommendation] = useState<Recommendation | null>(
+    null,
+  );
   const [events, setEvents] = useState<StepEvent[]>([]);
   const [approvals, setApprovals] = useState<PendingApproval[]>([]);
   const [audit, setAudit] = useState<AuditInfo | null>(null);
@@ -37,8 +45,27 @@ export default function App() {
   const [workbook, setWorkbook] = useState(false);
   const [tallyOpening, setTallyOpening] = useState(false);
   const [tallyMessage, setTallyMessage] = useState("");
+  const [navCollapsed, setNavCollapsed] = useState(false);
+  const [theme, setTheme] = useState<ThemeMode>(() => readStoredTheme());
 
   const controlsBusy = busy || tallyOpening;
+
+  useEffect(() => {
+    applyTheme(theme);
+  }, [theme]);
+
+  const focusCommandBar = useCallback(() => {
+    const input = document.getElementById("niti-instruction");
+    if (input instanceof HTMLInputElement) {
+      input.focus();
+      input.select();
+    }
+  }, []);
+
+  useGlobalShortcuts({
+    onCommandBar: focusCommandBar,
+    onNavigate: setTab,
+  });
 
   const refreshSidecars = useCallback(async () => {
     try {
@@ -59,7 +86,8 @@ export default function App() {
   }, [refreshSidecars]);
 
   useEffect(() => {
-    void api.recommendation()
+    void api
+      .recommendation()
       .then(setRecommendation)
       .catch(() => setRecommendation(null));
   }, []);
@@ -107,13 +135,17 @@ export default function App() {
       }
 
       if (typeof result?.message !== "string") {
-        throw new Error("Niti returned an unexpected response. Check the Tally window.");
+        throw new Error(
+          "Niti returned an unexpected response. Check the Tally window.",
+        );
       }
 
       setTallyMessage(result.message);
     } catch (error) {
       setTallyMessage(
-        error instanceof Error ? error.message : "Could not reach the Niti backend.",
+        error instanceof Error
+          ? error.message
+          : "Could not reach the Niti backend.",
       );
     } finally {
       setTallyOpening(false);
@@ -155,37 +187,41 @@ export default function App() {
     [],
   );
 
+  const activeSectionLabel =
+    NAV_ITEMS.find((item) => item.id === tab)?.label ?? "Feed";
+
   return (
-    <div className="flex h-screen flex-col bg-slate-950 text-slate-100">
-      <header className="flex items-center justify-between border-b border-slate-800 px-4 py-3">
-        <div className="flex items-baseline gap-2">
-          <h1 className="text-lg font-semibold">Niti</h1>
-          <span className="text-xs text-slate-500">local CA agent</span>
-        </div>
-
-        <nav className="flex gap-1 text-sm">
-          {(["feed", "approvals", "clients", "audit"] as const).map((name) => (
-            <button
-              key={name}
-              type="button"
-              onClick={() => setTab(name)}
-              className={
-                tab === name
-                  ? "rounded-lg bg-slate-800 px-3 py-1 font-medium"
-                  : "rounded-lg px-3 py-1 text-slate-400 hover:text-slate-200"
-              }
-            >
-              {name}
-              {name === "approvals" && approvals.length > 0
-                ? ` (${approvals.length})`
-                : ""}
-            </button>
-          ))}
-        </nav>
-      </header>
-
-      <main className="flex flex-1 flex-col gap-4 overflow-hidden p-4">
-        <div className="flex items-center gap-4">
+    <MotionProvider>
+      <AppShell
+        titleBar={
+          <TitleBar
+            sectionLabel={activeSectionLabel}
+            onCommandTrigger={focusCommandBar}
+            theme={theme}
+            onToggleTheme={() =>
+              setTheme((prev) => (prev === "obsidian" ? "stone" : "obsidian"))
+            }
+          />
+        }
+        navRail={
+          <NavRail
+            activeSection={tab}
+            onSelectSection={setTab}
+            collapsed={navCollapsed}
+            onToggleCollapse={() => setNavCollapsed((prev) => !prev)}
+            approvalsCount={approvals.length}
+          />
+        }
+        statusBar={
+          <StatusBar
+            status={status}
+            hardware={recommendation?.hardware ?? null}
+            pendingApprovals={approvals.length}
+            onApprovalsClick={() => setTab("approvals")}
+          />
+        }
+      >
+        <div className="niti-action-area flex items-center gap-4">
           <button
             type="button"
             className="rounded bg-sky-700 px-4 py-2 disabled:opacity-50"
@@ -214,14 +250,21 @@ export default function App() {
             className="rounded-lg bg-sky-700 px-4 py-2 text-sm font-medium disabled:opacity-50"
             onClick={() => void openTallyLedger()}
           >
-            {tallyOpening ? "Opening Tally form…" : "Open Ledger Creation in Tally"}
+            {tallyOpening
+              ? "Opening Tally form…"
+              : "Open Ledger Creation in Tally"}
           </button>
-          <span role="status" className="text-sm text-slate-300">
+          <span
+            role="status"
+            className="text-sm text-[var(--niti-accent-text)]"
+          >
             {tallyMessage}
           </span>
         </div>
 
-        <label className="niti-label" htmlFor="niti-instruction">Give Niti an instruction</label>
+        <label className="niti-label" htmlFor="niti-instruction">
+          Give Niti an instruction
+        </label>
         <CommandBar
           onSubmit={(instruction) => void startJob(instruction)}
           busy={controlsBusy}
@@ -231,7 +274,9 @@ export default function App() {
           <Onboarding
             data={recommendation}
             onInstall={() =>
-              setNotice("For live commands, install Ollama and run: ollama pull qwen3:4b")
+              setNotice(
+                "For live commands, install Ollama and run: ollama pull qwen3:4b",
+              )
             }
           />
         )}
@@ -250,9 +295,7 @@ export default function App() {
             onVerify={() => void api.audit().then(setAudit)}
           />
         )}
-      </main>
-
-      <StatusBar status={status} />
-    </div>
+      </AppShell>
+    </MotionProvider>
   );
 }
