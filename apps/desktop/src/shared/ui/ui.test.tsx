@@ -25,13 +25,20 @@ import {
   AccordionOS,
   AnimatedBeamPipeline,
   Badge,
+  BlurFade,
   Button,
   Card,
   CompareSlider,
   DataTable,
   DecryptedText,
   Drawer,
+  InteractiveGridBackground,
   Kbd,
+  MorphingDialog,
+  MorphingDialogContent,
+  MorphingDialogTrigger,
+  ProgressiveBlur,
+  RichPopover,
   RollingNumber,
   Skeleton,
   SpotlightCard,
@@ -254,6 +261,87 @@ describe("shared/ui primitives", () => {
       expect(
         screen.getByText("AIS vs. Form 16 Interest Delta"),
       ).toBeDefined();
+    });
+  });
+
+  it("renders BlurFade, ProgressiveBlur, origin-aware RichPopover, and accessible MorphingDialog", async () => {
+    render(
+      <MotionProvider>
+        <div>
+          <InteractiveGridBackground intensity="hero" />
+          <BlurFade>
+            <span>Optical Headline</span>
+          </BlurFade>
+          <ProgressiveBlur direction="bottom" />
+
+          <RichPopover
+            triggerLabel="100% Offline"
+            title="Air-Gapped Vault"
+            description="Zero cloud telemetry."
+            specs={[{ label: "Sidecar", value: "127.0.0.1:8642" }]}
+            align="right"
+            side="bottom"
+          />
+
+          <MorphingDialog>
+            <MorphingDialogTrigger>Open Inspection</MorphingDialogTrigger>
+            <MorphingDialogContent
+              title="Sharma Breakdown"
+              description="AIS Variance Check"
+              footer={<button type="button">Inspect Sheet</button>}
+            >
+              <p>Dialog Body Content</p>
+            </MorphingDialogContent>
+          </MorphingDialog>
+        </div>
+      </MotionProvider>,
+    );
+
+    const gridCanvas = screen.getByTestId("interactive-grid-bg");
+    expect(gridCanvas).toBeDefined();
+    expect(gridCanvas.style.filter).toBe("blur(1.75px)");
+
+    document.documentElement.setAttribute("data-theme", "stone");
+    await waitFor(() => {
+      expect(gridCanvas.style.filter).toBe("");
+    });
+    document.documentElement.removeAttribute("data-theme");
+    expect(screen.getByText("Optical Headline")).toBeDefined();
+
+    // RichPopover toggle, origin alignment, Escape + focus restoration
+    const popoverTrigger = screen.getByRole("button", { name: "100% Offline" });
+    fireEvent.click(popoverTrigger);
+    const popoverDialog = await screen.findByRole("dialog", {
+      name: "Air-Gapped Vault",
+    });
+    expect(popoverDialog.style.transformOrigin).toBe("top right");
+    expect(screen.getByText("127.0.0.1:8642")).toBeDefined();
+    fireEvent.keyDown(window, { key: "Escape" });
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog", { name: "Air-Gapped Vault" })).toBeNull();
+    });
+
+    // MorphingDialog open, focus trap cycling, backdrop & Escape dismissal
+    fireEvent.click(screen.getByRole("button", { name: "Open Inspection" }));
+    const morphDialog = await screen.findByRole("dialog", {
+      name: "Sharma Breakdown",
+    });
+    expect(screen.getByText("Dialog Body Content")).toBeDefined();
+    expect(morphDialog).toBeDefined();
+
+    await waitFor(() => {
+      expect(morphDialog.contains(document.activeElement)).toBe(true);
+    });
+    fireEvent.keyDown(window, { key: "Tab" });
+    expect(morphDialog.contains(document.activeElement)).toBe(true);
+    fireEvent.keyDown(window, { key: "Tab", shiftKey: true });
+    expect(morphDialog.contains(document.activeElement)).toBe(true);
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("dialog", { name: "Sharma Breakdown" }),
+      ).toBeNull();
     });
   });
 });

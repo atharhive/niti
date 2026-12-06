@@ -1,5 +1,6 @@
-import { fireEvent, render, renderHook, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { act, fireEvent, render, renderHook, screen } from "@testing-library/react";
+import { motionValue } from "motion/react";
+import { describe, expect, it, vi } from "vitest";
 import { MotionProvider } from "../../shared/motion";
 import {
   NitiCube,
@@ -140,5 +141,200 @@ describe("entities/cube", () => {
 
     expect(result.current.state).toBe("working");
     expect(result.current.paused).toBe(false);
+  });
+
+  it("initializes synchronously in 3-move scramble and executes 180ms inverse solve when introSolveSequence is true", () => {
+    vi.useFakeTimers();
+    try {
+      const onSolveComplete = vi.fn();
+      const { container } = render(
+        <MotionProvider>
+          <NitiCube
+            variant="hero"
+            introSolveSequence
+            onIntroSolveComplete={onSolveComplete}
+          />
+        </MotionProvider>,
+      );
+
+      const scene = container.querySelector(".niti-cube-scene")!;
+      expect(scene.getAttribute("data-intro-solve")).toBe("true");
+      expect(scene.getAttribute("data-interactive")).toBe("false");
+      expect(scene.getAttribute("data-solved")).toBe("false");
+      expect(screen.queryByRole("button", { name: "Scramble" })).toBeNull();
+
+      // Holds scrambled during initial 120ms settle window
+      act(() => {
+        vi.advanceTimersByTime(100);
+      });
+      expect(scene.getAttribute("data-solved")).toBe("false");
+      expect(onSolveComplete).not.toHaveBeenCalled();
+
+      // Executes F, U', R' at 180ms each (+ 45ms inter-move beats) -> 100% solved
+      act(() => {
+        vi.advanceTimersByTime(900);
+      });
+      expect(scene.getAttribute("data-solved")).toBe("true");
+      expect(onSolveComplete).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("ignores external agentState transitions (approval/working/verified) during and after introSolveSequence", () => {
+    vi.useFakeTimers();
+    try {
+      const onSolveComplete = vi.fn();
+      const { container, rerender } = render(
+        <MotionProvider>
+          <NitiCube
+            variant="hero"
+            introSolveSequence
+            state="idle"
+            onIntroSolveComplete={onSolveComplete}
+          />
+        </MotionProvider>,
+      );
+
+      const scene = container.querySelector(".niti-cube-scene")!;
+      expect(scene.getAttribute("data-solved")).toBe("false");
+
+      // Mid-solve: external state changes to "approval" then "working" then "verified"
+      act(() => {
+        vi.advanceTimersByTime(320);
+      });
+      rerender(
+        <MotionProvider>
+          <NitiCube
+            variant="hero"
+            introSolveSequence
+            state="approval"
+            onIntroSolveComplete={onSolveComplete}
+          />
+        </MotionProvider>,
+      );
+      act(() => {
+        vi.advanceTimersByTime(150);
+      });
+      rerender(
+        <MotionProvider>
+          <NitiCube
+            variant="hero"
+            introSolveSequence
+            state="working"
+            onIntroSolveComplete={onSolveComplete}
+          />
+        </MotionProvider>,
+      );
+      act(() => {
+        vi.advanceTimersByTime(150);
+      });
+      rerender(
+        <MotionProvider>
+          <NitiCube
+            variant="hero"
+            introSolveSequence
+            state="verified"
+            onIntroSolveComplete={onSolveComplete}
+          />
+        </MotionProvider>,
+      );
+
+      // Finish solve + wait extra 1200ms: must stay 100% solved without re-scrambling
+      act(() => {
+        vi.advanceTimersByTime(1600);
+      });
+      expect(scene.getAttribute("data-solved")).toBe("true");
+      expect(container.querySelector(".niti-slice-pivot")).toBeNull();
+      expect(onSolveComplete).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("synchronizes 3-move solve bidirectionally with scrollSolveProgress and unlocks interactive controls without remounting", () => {
+    const progress = motionValue(0);
+    const { container } = render(
+      <MotionProvider>
+        <NitiCube variant="hero" scrollSolveProgress={progress} />
+      </MotionProvider>,
+    );
+
+    const scene = container.querySelector(".niti-cube-scene")!;
+    expect(scene.getAttribute("data-solved")).toBe("false");
+    expect(scene.getAttribute("data-interactive")).toBe("false");
+    expect(scene.getAttribute("data-scroll-locked")).toBe("false");
+    expect(screen.queryByRole("button", { name: "Scramble" })).toBeNull();
+
+    act(() => {
+      progress.set(0.5);
+    });
+    expect(scene.getAttribute("data-solved")).toBe("false");
+    expect(container.querySelector(".niti-slice-pivot")).not.toBeNull();
+
+    act(() => {
+      progress.set(1);
+    });
+    expect(container.querySelector(".niti-cube-scene")).toBe(scene);
+    expect(scene.getAttribute("data-solved")).toBe("true");
+    expect(scene.getAttribute("data-interactive")).toBe("true");
+    expect(scene.getAttribute("data-scroll-locked")).toBe("true");
+    expect(screen.getByRole("button", { name: "Scramble" })).toBeDefined();
+    expect(
+      screen.getByText("Drag any face to twist · Drag outside to orbit"),
+    ).toBeDefined();
+
+    // Scrubbing backwards reverses cleanly without remounting
+    act(() => {
+      progress.set(0.18);
+    });
+    expect(container.querySelector(".niti-cube-scene")).toBe(scene);
+    expect(scene.getAttribute("data-solved")).toBe("false");
+    expect(scene.getAttribute("data-interactive")).toBe("false");
+    expect(container.querySelector(".niti-slice-pivot")).not.toBeNull();
+
+    // Returning all the way to 0 removes the slice pivot inside stage 0
+    act(() => {
+      progress.set(0);
+    });
+    expect(container.querySelector(".niti-slice-pivot")).toBeNull();
+  });
+
+  it("clears queued Scramble moves and orphaned slice pivots when scrubbing back below lock", () => {
+    vi.useFakeTimers();
+    try {
+      const progress = motionValue(0);
+      const { container } = render(
+        <MotionProvider>
+          <NitiCube variant="hero" scrollSolveProgress={progress} />
+        </MotionProvider>,
+      );
+
+      const scene = container.querySelector(".niti-cube-scene")!;
+      act(() => {
+        progress.set(1);
+      });
+      expect(scene.getAttribute("data-scroll-locked")).toBe("true");
+
+      // Trigger manual scramble while locked, then immediately scrub back to 0
+      fireEvent.click(screen.getByRole("button", { name: "Scramble" }));
+      act(() => {
+        vi.advanceTimersByTime(120);
+      });
+
+      act(() => {
+        progress.set(0);
+      });
+      act(() => {
+        vi.advanceTimersByTime(1500);
+      });
+
+      expect(scene.getAttribute("data-scroll-locked")).toBe("false");
+      expect(scene.getAttribute("data-interactive")).toBe("false");
+      expect(scene.getAttribute("data-solved")).toBe("false");
+      expect(container.querySelector(".niti-slice-pivot")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

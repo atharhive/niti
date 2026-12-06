@@ -19,7 +19,7 @@ import { CommandBar } from "./features/command/CommandBar";
 import { Feed } from "./features/feed/Feed";
 import { Onboarding } from "./features/onboarding/Onboarding";
 import { StatusBar } from "./features/status/StatusBar";
-import { IntroSequence, WelcomePage } from "./features/welcome";
+import { WelcomePage } from "./features/welcome";
 import {
   AppShell,
   CommandPalette,
@@ -126,32 +126,9 @@ function TallyStatusBanner({
   );
 }
 
-const INTRO_SESSION_KEY = "niti_intro_played_v2";
-
 function shouldSkipWelcomeGate(): boolean {
   if (typeof window === "undefined") return false;
   return new URLSearchParams(window.location.search).get("workspace") === "1";
-}
-
-function shouldShowIntroOnBoot(): boolean {
-  if (shouldSkipWelcomeGate()) return false;
-  if (typeof window === "undefined") return false;
-  if (window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) {
-    return false;
-  }
-  try {
-    return window.sessionStorage.getItem(INTRO_SESSION_KEY) !== "1";
-  } catch {
-    return true;
-  }
-}
-
-function markIntroPlayed(): void {
-  try {
-    window.sessionStorage.setItem(INTRO_SESSION_KEY, "1");
-  } catch {
-    // Ignore storage restrictions
-  }
 }
 
 export default function App() {
@@ -174,10 +151,6 @@ export default function App() {
   const [showWelcome, setShowWelcome] = useState<boolean>(
     () => !shouldSkipWelcomeGate(),
   );
-  const [showIntro, setShowIntro] = useState<boolean>(
-    () => shouldShowIntroOnBoot(),
-  );
-  const [replayedIntro, setReplayedIntro] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [runtimeDrawerOpen, setRuntimeDrawerOpen] = useState(false);
 
@@ -206,17 +179,6 @@ export default function App() {
   const navigateFromShortcut = useCallback((section: Tab) => {
     setShowWelcome(false);
     setTab(section);
-  }, []);
-
-  const handleIntroComplete = useCallback(() => {
-    markIntroPlayed();
-    setReplayedIntro(false);
-    setShowIntro(false);
-  }, []);
-
-  const handleReplayIntro = useCallback(() => {
-    setReplayedIntro(true);
-    setShowIntro(true);
   }, []);
 
   useGlobalShortcuts({
@@ -378,15 +340,7 @@ export default function App() {
   return (
     <MotionProvider>
       <AnimatePresence mode="wait">
-        {showWelcome && showIntro ? (
-          <IntroSequence
-            key="intro-sequence"
-            forcePlay={replayedIntro}
-            onComplete={handleIntroComplete}
-            cubeState={cubeStatus.state}
-            cubePaused={cubeStatus.paused}
-          />
-        ) : showWelcome ? (
+        {showWelcome ? (
           <WelcomePage
             key="welcome-page"
             theme={theme}
@@ -396,7 +350,6 @@ export default function App() {
               setShowWelcome(false);
               void runSample();
             }}
-            onReplayIntro={handleReplayIntro}
             cubeState={cubeStatus.state}
             cubePaused={cubeStatus.paused}
           />

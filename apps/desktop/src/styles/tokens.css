@@ -3,9 +3,19 @@
    ========================================================================== */
 
 :root {
-  --font-display: "Bricolage Grotesque Variable", "Helvetica Neue", "Helvetica", sans-serif;
-  --font-sans: "Helvetica Neue", "Helvetica", "Inter Variable", sans-serif;
-  --font-mono: "Fragment Mono", "JetBrains Mono Variable", monospace;
+  --bg-canvas: var(--niti-canvas);
+  --text-primary: var(--niti-text-primary);
+
+  --font-display:
+    "Plus Jakarta Sans Variable", "Instrument Sans Variable", "Geist Variable",
+    system-ui, sans-serif;
+  --font-sans:
+    "Geist Variable", "Plus Jakarta Sans Variable", system-ui, sans-serif;
+  --font-mono:
+    "Geist Variable", "Plus Jakarta Sans Variable", system-ui, sans-serif;
+
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out-strong: cubic-bezier(0.77, 0, 0.175, 1);
 
   --radius-xs: 4px;
   --radius-sm: 6px;
@@ -59,13 +69,14 @@
 
 .font-display-swiss {
   font-family: var(--font-display);
-  letter-spacing: -0.03em;
-  line-height: 1.05;
+  letter-spacing: -0.022em;
+  line-height: 1.08;
 }
 
 .font-mono-tabular {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1;
 }
 
 /* Bead-blasted anodized aluminum micro-grain (100% offline inline SVG noise) */

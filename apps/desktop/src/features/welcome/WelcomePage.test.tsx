@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { MotionProvider } from "../../shared/motion";
 import { WelcomePage } from "./WelcomePage";
@@ -24,11 +24,10 @@ beforeAll(() => {
 });
 
 describe("WelcomePage", () => {
-  it("renders all 5 showcase chapters and triggers workspace and demo callbacks", async () => {
+  it("renders all 5 showcase chapters without intro buttons, supports RichPopover & MorphingDialog, and triggers callbacks", async () => {
     const onEnterWorkspace = vi.fn();
     const onRunSample = vi.fn();
     const onToggleTheme = vi.fn();
-    const onReplayIntro = vi.fn();
 
     render(
       <MotionProvider>
@@ -37,20 +36,56 @@ describe("WelcomePage", () => {
           onToggleTheme={onToggleTheme}
           onEnterWorkspace={onEnterWorkspace}
           onRunSample={onRunSample}
-          onReplayIntro={onReplayIntro}
         />
       </MotionProvider>,
     );
 
+    // Immediate readable hero at 0px scroll with zero blocking overlay or intro buttons
     expect(screen.getByText("00 / LOCAL CA WORKSTATION")).toBeDefined();
-    expect(screen.getByText("Chartered Accountants.")).toBeDefined();
     expect(
-      screen.getByText("100% Offline · Deterministic Python · Local Ollama"),
+      screen.getByRole("heading", {
+        level: 1,
+        name: /Autonomous local intelligence for Indian Chartered Accountants\./,
+      }),
     ).toBeDefined();
+    expect(screen.queryByRole("button", { name: /Replay intro/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Skip intro/i })).toBeNull();
     expect(
-      screen.getByText("Drag any face to twist · Drag outside to orbit"),
+      screen.queryByRole("region", { name: "Niti workstation opening sequence" }),
+    ).toBeNull();
+
+    // Scrollable Docking Blueprint Runway + Interactive 3D Cube
+    expect(
+      screen.getByRole("region", {
+        name: "Niti interactive docking blueprint intro",
+      }),
     ).toBeDefined();
-    expect(screen.queryByText(/Drag cube to turn/)).toBeNull();
+    const cube = screen.getByLabelText("Interactive 3D Niti Cube");
+    expect(cube).toBeDefined();
+    expect(cube.getAttribute("data-solved")).toBe("false");
+
+    // Origin-aware Frosted RichPopover badges
+    const offlineBtn = screen.getByRole("button", { name: /100% Offline/ });
+    fireEvent.click(offlineBtn);
+    await waitFor(() => {
+      expect(screen.getByText("Air-Gapped Local CA Vault")).toBeDefined();
+    });
+    fireEvent.keyDown(window, { key: "Escape" });
+
+    // Morphing Inspection Dialog for live Sharma ITR-1 / AIS ₹14,200 variance
+    fireEvent.click(
+      screen.getAllByRole("button", {
+        name: "Inspect Sharma ITR-1 AIS variance breakdown",
+      })[0]!,
+    );
+    await waitFor(() => {
+      const dialog = screen.getByRole("dialog", {
+        name: /Rajesh Sharma · Pre-Filing Variance/,
+      });
+      expect(dialog).toBeDefined();
+      expect(within(dialog).getByText("client_01_computation.xlsx")).toBeDefined();
+    });
+    fireEvent.keyDown(window, { key: "Escape" });
 
     // Scroll reveal chapter & architecture beam pipeline
     expect(screen.getByText("01 / FILING REALITY")).toBeDefined();
@@ -68,9 +103,7 @@ describe("WelcomePage", () => {
       }),
     ).toBeDefined();
 
-    fireEvent.click(
-      screen.getByRole("tab", { name: "Partner Governance" }),
-    );
+    fireEvent.click(screen.getByRole("tab", { name: "Partner Governance" }));
     await waitFor(() => {
       expect(
         screen.getByText("Maildir Follow-Ups & Tally ERP Partner Control"),
@@ -99,10 +132,5 @@ describe("WelcomePage", () => {
       screen.getByRole("button", { name: "Switch to Warm Stone light theme" }),
     );
     expect(onToggleTheme).toHaveBeenCalledOnce();
-
-    fireEvent.click(
-      screen.getAllByRole("button", { name: "Replay intro" })[0]!,
-    );
-    expect(onReplayIntro).toHaveBeenCalledOnce();
   });
 });

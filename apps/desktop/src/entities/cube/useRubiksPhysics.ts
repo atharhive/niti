@@ -1,3 +1,4 @@
+import type { MotionValue } from "motion/react";
 import {
   useCallback,
   useEffect,
@@ -9,7 +10,9 @@ import {
 } from "react";
 import {
   FACE_NORMALS,
+  INTRO_SCRAMBLE_MOVES,
   applyMove,
+  computeScrollSolveSnapshot,
   createSolvedCube,
   generateScramble,
   getInverseMove,
@@ -66,6 +69,15 @@ interface SliceAnim {
   commitDir: CubeDir | null;
   recordHistory: boolean;
   hold?: boolean;
+  durationMs?: number;
+  elapsedMs?: number;
+}
+
+interface QueuedMove {
+  move: CubeMove;
+  recordHistory: boolean;
+  durationMs?: number;
+  pauseBeforeMs?: number;
 }
 
 const DEG_TO_RAD = Math.PI / 180;
@@ -83,6 +95,35 @@ const AUTO_PAUSE_SOLVED_MS = 1400;
 const USER_IDLE_RESUME_MS = 4000;
 const IDLE_ORBIT_YAW_PER_SEC = 0.22;
 const IDLE_ORBIT_PITCH_AMP = 0.06;
+const INTRO_HOLD_MS = 100;
+const INTRO_MOVE_DURATION_MS = 180;
+const INTRO_INTER_MOVE_PAUSE_MS = 45;
+
+function sampleCubicBezier(
+  t: number,
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+): number {
+  if (t <= 0) return 0;
+  if (t >= 1) return 1;
+  const cx = 3 * x1;
+  const bx = 3 * (x2 - x1) - cx;
+  const ax = 1 - cx - bx;
+  const cy = 3 * y1;
+  const by = 3 * (y2 - y1) - cy;
+  const ay = 1 - cy - by;
+  let u = t;
+  for (let i = 0; i < 6; i += 1) {
+    const x = ((ax * u + bx) * u + cx) * u - t;
+    const dx = (3 * ax * u + 2 * bx) * u + cx;
+    if (Math.abs(x) < 1e-5 || Math.abs(dx) < 1e-6) break;
+    u -= x / dx;
+  }
+  const clamped = Math.max(0, Math.min(1, u));
+  return ((ay * clamped + by) * clamped + cy) * clamped;
+}
 
 type AutoCyclePhase =
   | "scramble"
@@ -215,11 +256,18 @@ function tangentPairForNormal(
 
 function createIntroScrambledCube(): CubeState {
   let cube = createSolvedCube();
-  const moves = generateScramble(3);
-  for (const m of moves) {
+  for (const m of INTRO_SCRAMBLE_MOVES) {
     cube = applyMove(cube, m.axis, m.layer, m.dir, true);
   }
   return cube;
+}
+
+function readScrollProgressValue(
+  source: MotionValue<number> | number | undefined,
+): number | null {
+  if (source === undefined) return null;
+  if (typeof source === "number") return source;
+  return source.get();
 }
 
 export interface UseRubiksPhysicsOptions {
@@ -228,6 +276,9 @@ export interface UseRubiksPhysicsOptions {
   paused: boolean;
   reducedMotion: boolean;
   interactive: boolean;
+  introSolveSequence?: boolean;
+  onIntroSolveComplete?: () => void;
+  scrollSolveProgress?: MotionValue<number> | number;
   initialSequence?: "solved" | "intro-solve";
   stageRef: RefObject<HTMLDivElement | null>;
   coreRef: RefObject<HTMLDivElement | null>;
@@ -239,6 +290,7 @@ export interface RubiksPhysicsController {
   activeSlice: ActiveSlice | null;
   isSolved: boolean;
   isInteracting: boolean;
+  scrollLocked: boolean;
   initialTransform: string;
   onStagePointerDown: (event: ReactPointerEvent<HTMLDivElement>) => void;
   onStickerPointerDown: (
@@ -259,21 +311,52 @@ export function useRubiksPhysics({
   paused,
   reducedMotion,
   interactive,
+  introSolveSequence = false,
+  onIntroSolveComplete,
+  scrollSolveProgress,
   initialSequence = "solved",
   stageRef,
   coreRef,
   pivotRef,
 }: UseRubiksPhysicsOptions): RubiksPhysicsController {
+  const isIntroSolve = introSolveSequence || initialSequence === "intro-solve";
+  const hasScrollSolve = !isIntroSolve && scrollSolveProgress !== undefined;
+
+  const initialScrollVal = hasScrollSolve
+    ? readScrollProgressValue(scrollSolveProgress)
+    : null;
+  const initialScrollSnap =
+    initialScrollVal !== null
+      ? computeScrollSolveSnapshot(reducedMotion ? 1 : initialScrollVal)
+      : null;
+
+  const [scrollLocked, setScrollLocked] = useState<boolean>(() =>
+    initialScrollSnap ? initialScrollSnap.locked : true,
+  );
+  const effectiveInteractive = isIntroSolve
+    ? false
+    : hasScrollSolve
+      ? interactive && scrollLocked
+      : interactive;
+
   const [model, setModel] = useState<{
     cube: CubeState;
     activeSlice: ActiveSlice | null;
-  }>(() => ({
-    cube:
-      initialSequence === "intro-solve" && !reducedMotion
-        ? createIntroScrambledCube()
-        : createSolvedCube(),
-    activeSlice: null,
-  }));
+  }>(() => {
+    if (initialScrollSnap) {
+      return {
+        cube: initialScrollSnap.cube,
+        activeSlice: initialScrollSnap.activeSlice,
+      };
+    }
+    return {
+      cube:
+        isIntroSolve && !reducedMotion
+          ? createIntroScrambledCube()
+          : createSolvedCube(),
+      activeSlice: null,
+    };
+  });
   const [isInteracting, setIsInteracting] = useState(false);
   const [docVisible, setDocVisible] = useState<boolean>(() =>
     typeof document === "undefined"
@@ -282,7 +365,6 @@ export function useRubiksPhysics({
   );
 
   const cubeRef = useRef<CubeState>(model.cube);
-  cubeRef.current = model.cube;
 
   const docVisibleRef = useRef(docVisible);
   docVisibleRef.current = docVisible;
@@ -290,20 +372,51 @@ export function useRubiksPhysics({
   const isInteractingRef = useRef(isInteracting);
   isInteractingRef.current = isInteracting;
 
+  const effectiveAgentState: CubeAgentState = isIntroSolve ? "idle" : agentState;
+
   const quatRef = useRef<Quat>(createInitialQuaternion());
   const velRef = useRef<{ vx: number; vy: number }>({ vx: 0, vy: 0 });
   const pendingDragRef = useRef<PendingDrag | null>(null);
   const lockedSliceRef = useRef<LockedSliceDrag | null>(null);
   const orbitDragRef = useRef<OrbitDrag | null>(null);
-  const sliceAnimRef = useRef<SliceAnim | null>(null);
-  const moveQueueRef = useRef<
-    Array<{ move: CubeMove; recordHistory: boolean }>
-  >([]);
+  const sliceAnimRef = useRef<SliceAnim | null>(
+    initialScrollSnap?.activeSlice
+      ? {
+          axis: initialScrollSnap.activeSlice.axis,
+          layer: initialScrollSnap.activeSlice.layer,
+          angle: initialScrollSnap.angleDeg,
+          velocity: 0,
+          target: initialScrollSnap.angleDeg,
+          commitDir: null,
+          recordHistory: false,
+          hold: true,
+        }
+      : null,
+  );
+  const moveQueueRef = useRef<QueuedMove[]>([]);
+  const pauseRemainingMsRef = useRef<number>(0);
   const rafRef = useRef<number | null>(null);
   const lastFrameTimeRef = useRef<number>(0);
   const prevAgentStateRef = useRef<CubeAgentState>(agentState);
   const autoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const userIdleUntilRef = useRef<number>(0);
+  const introSolveTriggeredRef = useRef(false);
+  const introSolveNotifiedRef = useRef(false);
+  const onIntroSolveCompleteRef = useRef(onIntroSolveComplete);
+  onIntroSolveCompleteRef.current = onIntroSolveComplete;
+  const scrollStateRef = useRef<{
+    stageIndex: 0 | 1 | 2 | 3;
+    locked: boolean;
+    manualOverride: boolean;
+    activeSliceKey: string | null;
+  }>({
+    stageIndex: initialScrollSnap?.stageIndex ?? 3,
+    locked: initialScrollSnap?.locked ?? true,
+    manualOverride: false,
+    activeSliceKey: initialScrollSnap?.activeSlice
+      ? `${initialScrollSnap.activeSlice.axis}:${initialScrollSnap.activeSlice.layer}`
+      : null,
+  });
   const autoCycleRef = useRef<AutoCycleState>({
     phase: "scramble",
     moves: [],
@@ -358,10 +471,23 @@ export function useRubiksPhysics({
 
   const dequeueNextMove = useCallback(() => {
     if (sliceAnimRef.current || lockedSliceRef.current) return false;
+    const head = moveQueueRef.current[0];
+    if (!head) return false;
+
+    if (head.pauseBeforeMs && head.pauseBeforeMs > 0) {
+      pauseRemainingMsRef.current = head.pauseBeforeMs;
+      head.pauseBeforeMs = 0;
+      return true;
+    }
+
+    if (pauseRemainingMsRef.current > 0) {
+      return true;
+    }
+
     const next = moveQueueRef.current.shift();
     if (!next) return false;
 
-    const { move, recordHistory } = next;
+    const { move, recordHistory, durationMs } = next;
     sliceAnimRef.current = {
       axis: move.axis,
       layer: move.layer,
@@ -370,6 +496,8 @@ export function useRubiksPhysics({
       target: move.dir * 90,
       commitDir: move.dir,
       recordHistory,
+      durationMs,
+      elapsedMs: durationMs !== undefined ? 0 : undefined,
     };
     setModel((prev) => ({
       ...prev,
@@ -388,13 +516,18 @@ export function useRubiksPhysics({
       }
 
       const prevTime = lastFrameTimeRef.current || now;
-      const dt = Math.min(0.05, Math.max(0.001, (now - prevTime) / 1000));
+      const rawDtMs = Math.max(1, now - prevTime);
+      const dt = Math.min(0.05, rawDtMs / 1000);
+      const timedDtMs = Math.min(200, rawDtMs);
       lastFrameTimeRef.current = now;
 
       let needsMore = false;
 
+      const scrollLockedByRunway =
+        hasScrollSolve && !scrollStateRef.current.locked && !scrollStateRef.current.manualOverride;
+
       // 1. Inertial whole-cube orbit coast or gentle ambient hero orbit
-      if (!orbitDragRef.current) {
+      if (!orbitDragRef.current && !scrollLockedByRunway) {
         const { vx, vy } = velRef.current;
         if (Math.abs(vx) > 0.00015 || Math.abs(vy) > 0.00015) {
           const qy = axisAngleQuat(0, 1, 0, vx * (dt * 60));
@@ -409,9 +542,10 @@ export function useRubiksPhysics({
         } else {
           velRef.current = { vx: 0, vy: 0 };
           const shouldAmbientOrbit =
+            !isIntroSolve &&
             variant === "hero" &&
-            (interactive || initialSequence === "intro-solve") &&
-            agentState === "idle" &&
+            effectiveInteractive &&
+            effectiveAgentState === "idle" &&
             docVisibleRef.current &&
             !isInteractingRef.current &&
             !lockedSliceRef.current &&
@@ -429,19 +563,39 @@ export function useRubiksPhysics({
             needsMore = true;
           }
         }
-      } else {
+      } else if (orbitDragRef.current) {
         needsMore = true;
       }
 
-      // 2. Active slice spring snap or move animation
+      // 2. Active slice spring snap, timed speedcube move, or queued pause
       const anim = sliceAnimRef.current;
-      if (anim && !lockedSliceRef.current) {
-        const disp = anim.target - anim.angle;
-        const accel = SPRING_STIFFNESS * disp - SPRING_DAMPING * anim.velocity;
-        anim.velocity += accel * dt;
-        anim.angle += anim.velocity * dt;
+      if (scrollLockedByRunway) {
+        if (anim?.hold) {
+          applyPivotTransform();
+        }
+      } else if (anim && !lockedSliceRef.current) {
+        let moveSettled = false;
 
-        if (Math.abs(disp) < 0.35 && Math.abs(anim.velocity) < 1.2) {
+        if (anim.durationMs !== undefined) {
+          const nextElapsed = (anim.elapsedMs ?? 0) + timedDtMs;
+          anim.elapsedMs = nextElapsed;
+          const progress = Math.min(1, nextElapsed / anim.durationMs);
+          const eased = sampleCubicBezier(progress, 0.22, 1, 0.36, 1);
+          anim.angle = anim.target * eased;
+          if (progress >= 1) {
+            moveSettled = true;
+          }
+        } else {
+          const disp = anim.target - anim.angle;
+          const accel = SPRING_STIFFNESS * disp - SPRING_DAMPING * anim.velocity;
+          anim.velocity += accel * dt;
+          anim.angle += anim.velocity * dt;
+          if (Math.abs(disp) < 0.35 && Math.abs(anim.velocity) < 1.2) {
+            moveSettled = true;
+          }
+        }
+
+        if (moveSettled) {
           anim.angle = anim.target;
           anim.velocity = 0;
           if (!anim.hold) {
@@ -461,7 +615,16 @@ export function useRubiksPhysics({
               pivotRef.current.style.transform = "";
             }
             setModel({ cube: committedCube, activeSlice: null });
-            if (dequeueNextMove()) {
+
+            if (
+              isIntroSolve &&
+              moveQueueRef.current.length === 0 &&
+              isCubeSolved(committedCube) &&
+              !introSolveNotifiedRef.current
+            ) {
+              introSolveNotifiedRef.current = true;
+              onIntroSolveCompleteRef.current?.();
+            } else if (dequeueNextMove()) {
               needsMore = true;
             }
           } else {
@@ -472,7 +635,16 @@ export function useRubiksPhysics({
           needsMore = true;
         }
       } else if (!lockedSliceRef.current && moveQueueRef.current.length > 0) {
-        if (dequeueNextMove()) {
+        if (pauseRemainingMsRef.current > 0) {
+          pauseRemainingMsRef.current = Math.max(
+            0,
+            pauseRemainingMsRef.current - timedDtMs,
+          );
+          if (pauseRemainingMsRef.current > 0) {
+            needsMore = true;
+          }
+        }
+        if (pauseRemainingMsRef.current <= 0 && dequeueNextMove()) {
           needsMore = true;
         }
       }
@@ -484,11 +656,13 @@ export function useRubiksPhysics({
       }
     },
     [
-      agentState,
       applyCoreTransform,
       applyPivotTransform,
       dequeueNextMove,
-      interactive,
+      effectiveAgentState,
+      effectiveInteractive,
+      hasScrollSolve,
+      isIntroSolve,
       paused,
       pivotRef,
       reducedMotion,
@@ -499,15 +673,20 @@ export function useRubiksPhysics({
   const ensureLoop = useCallback(() => {
     if (paused || reducedMotion) return;
     if (rafRef.current === null) {
+      if (lastFrameTimeRef.current === 0) {
+        lastFrameTimeRef.current =
+          typeof performance !== "undefined" ? performance.now() : Date.now();
+      }
       rafRef.current = requestAnimationFrame(tick);
     }
   }, [paused, reducedMotion, tick]);
 
   useEffect(() => {
     const heroAutoActive =
+      !isIntroSolve &&
       variant === "hero" &&
-      interactive &&
-      agentState === "idle" &&
+      effectiveInteractive &&
+      effectiveAgentState === "idle" &&
       docVisible &&
       !isInteracting;
 
@@ -516,6 +695,7 @@ export function useRubiksPhysics({
     } else if (
       heroAutoActive ||
       sliceAnimRef.current ||
+      pauseRemainingMsRef.current > 0 ||
       moveQueueRef.current.length > 0 ||
       Math.abs(velRef.current.vx) > 0.0002 ||
       Math.abs(velRef.current.vy) > 0.0002
@@ -524,11 +704,12 @@ export function useRubiksPhysics({
     }
     return () => stopLoop();
   }, [
-    agentState,
     docVisible,
+    effectiveAgentState,
+    effectiveInteractive,
     ensureLoop,
-    interactive,
     isInteracting,
+    isIntroSolve,
     paused,
     reducedMotion,
     stopLoop,
@@ -540,9 +721,11 @@ export function useRubiksPhysics({
       moves: readonly CubeMove[],
       recordHistory: boolean,
       replaceExisting = false,
+      timing?: { durationMs: number; interMovePauseMs?: number },
     ) => {
       if (replaceExisting) {
         moveQueueRef.current = [];
+        pauseRemainingMsRef.current = 0;
       }
       if (reducedMotion || paused) {
         let nextCube = cubeRef.current;
@@ -552,18 +735,32 @@ export function useRubiksPhysics({
         cubeRef.current = nextCube;
         sliceAnimRef.current = null;
         setModel({ cube: nextCube, activeSlice: null });
+        if (
+          isIntroSolve &&
+          isCubeSolved(nextCube) &&
+          !introSolveNotifiedRef.current
+        ) {
+          introSolveNotifiedRef.current = true;
+          onIntroSolveCompleteRef.current?.();
+        }
         return;
       }
 
-      for (const m of moves) {
-        moveQueueRef.current.push({ move: m, recordHistory });
-      }
+      moves.forEach((m, index) => {
+        moveQueueRef.current.push({
+          move: m,
+          recordHistory,
+          durationMs: timing?.durationMs,
+          pauseBeforeMs:
+            index > 0 ? (timing?.interMovePauseMs ?? 0) : 0,
+        });
+      });
       if (!sliceAnimRef.current && !lockedSliceRef.current) {
         dequeueNextMove();
       }
       ensureLoop();
     },
-    [dequeueNextMove, ensureLoop, paused, reducedMotion],
+    [dequeueNextMove, ensureLoop, isIntroSolve, paused, reducedMotion],
   );
 
   const settleAutoTurnForManualControl = useCallback(() => {
@@ -598,10 +795,13 @@ export function useRubiksPhysics({
   }, [clearAutoTimer, pivotRef]);
 
   const scramble = useCallback(() => {
+    if (hasScrollSolve) {
+      scrollStateRef.current.manualOverride = true;
+    }
     settleAutoTurnForManualControl();
     const moves = generateScramble(variant === "docked" ? 6 : 10);
     queueMoves(moves, true, true);
-  }, [queueMoves, settleAutoTurnForManualControl, variant]);
+  }, [hasScrollSolve, queueMoves, settleAutoTurnForManualControl, variant]);
 
   const solve = useCallback(() => {
     if (lockedSliceRef.current) return;
@@ -617,11 +817,16 @@ export function useRubiksPhysics({
     }
 
     const unwind = [...combinedHistory].reverse().map(getInverseMove);
-    cubeRef.current = { ...cubeRef.current, history: [] };
+    const cleared = { ...cubeRef.current, history: [] as readonly CubeMove[] };
+    cubeRef.current = cleared;
+    setModel((prev) => ({ ...prev, cube: cleared }));
     queueMoves(unwind, false, true);
   }, [queueMoves, settleAutoTurnForManualControl]);
 
   const reset = useCallback(() => {
+    if (hasScrollSolve) {
+      scrollStateRef.current.manualOverride = false;
+    }
     clearAutoTimer();
     stopLoop();
     userIdleUntilRef.current = Date.now() + USER_IDLE_RESUME_MS;
@@ -638,31 +843,180 @@ export function useRubiksPhysics({
     setModel({ cube: solved, activeSlice: null });
     applyCoreTransform();
     applyPivotTransform();
-  }, [applyCoreTransform, applyPivotTransform, clearAutoTimer, stopLoop]);
+  }, [
+    applyCoreTransform,
+    applyPivotTransform,
+    clearAutoTimer,
+    hasScrollSolve,
+    stopLoop,
+  ]);
 
-  // Rapid 3-step mechanical solve sequence when mounted for IntroSequence
+  const applyScrollProgress = useCallback(
+    (rawValue: number) => {
+      if (!hasScrollSolve) return;
+      const effectiveVal = reducedMotion ? 1 : rawValue;
+
+      let exitingOverride = false;
+      if (scrollStateRef.current.manualOverride) {
+        if (effectiveVal < 0.88 && !isInteractingRef.current) {
+          scrollStateRef.current.manualOverride = false;
+          exitingOverride = true;
+        } else {
+          return;
+        }
+      }
+
+      const snap = computeScrollSolveSnapshot(effectiveVal);
+      const leavingLocked = scrollStateRef.current.locked && !snap.locked;
+
+      if (exitingOverride || leavingLocked || !snap.locked) {
+        clearAutoTimer();
+        moveQueueRef.current = [];
+        pauseRemainingMsRef.current = 0;
+        autoCycleRef.current = { phase: "scramble", moves: [], index: 0 };
+        velRef.current = { vx: 0, vy: 0 };
+        lockedSliceRef.current = null;
+        pendingDragRef.current = null;
+        orbitDragRef.current = null;
+        if (exitingOverride || leavingLocked) {
+          setIsInteracting(false);
+        }
+      }
+
+      const clampedT = Math.max(0, Math.min(1, effectiveVal));
+      const baseQuat = createInitialQuaternion();
+
+      if (!reducedMotion && clampedT < 0.995) {
+        const arch = Math.sin(clampedT * Math.PI);
+        const qYaw = axisAngleQuat(0, 1, 0, (clampedT - 0.5) * 0.22);
+        const qPitch = axisAngleQuat(1, 0, 0, arch * 0.08);
+        quatRef.current = normalizeQuat(
+          mulQuat(qYaw, mulQuat(qPitch, baseQuat)),
+        );
+        applyCoreTransform();
+      } else if (
+        clampedT >= 0.995 &&
+        !scrollStateRef.current.locked &&
+        !isInteractingRef.current &&
+        !orbitDragRef.current
+      ) {
+        quatRef.current = baseQuat;
+        applyCoreTransform();
+      }
+
+      if (snap.activeSlice) {
+        sliceAnimRef.current = {
+          axis: snap.activeSlice.axis,
+          layer: snap.activeSlice.layer,
+          angle: snap.angleDeg,
+          velocity: 0,
+          target: snap.angleDeg,
+          commitDir: null,
+          recordHistory: false,
+          hold: true,
+        };
+      } else {
+        sliceAnimRef.current = null;
+        if (pivotRef.current) {
+          pivotRef.current.style.transform = "";
+        }
+      }
+
+      const nextSliceKey = snap.activeSlice
+        ? `${snap.activeSlice.axis}:${snap.activeSlice.layer}`
+        : null;
+      const stageChanged = snap.stageIndex !== scrollStateRef.current.stageIndex;
+      const lockChanged = snap.locked !== scrollStateRef.current.locked;
+      const sliceChanged = nextSliceKey !== scrollStateRef.current.activeSliceKey;
+      const cubeDiverged = !snap.locked && cubeRef.current !== snap.cube;
+
+      if (
+        stageChanged ||
+        lockChanged ||
+        sliceChanged ||
+        exitingOverride ||
+        leavingLocked ||
+        cubeDiverged
+      ) {
+        scrollStateRef.current.stageIndex = snap.stageIndex;
+        scrollStateRef.current.locked = snap.locked;
+        scrollStateRef.current.activeSliceKey = nextSliceKey;
+        cubeRef.current = snap.cube;
+        setModel({ cube: snap.cube, activeSlice: snap.activeSlice });
+        if (lockChanged) {
+          setScrollLocked(snap.locked);
+          if (snap.locked) {
+            userIdleUntilRef.current = Date.now() + 900;
+          }
+        }
+      } else {
+        applyPivotTransform();
+      }
+    },
+    [
+      applyCoreTransform,
+      applyPivotTransform,
+      clearAutoTimer,
+      hasScrollSolve,
+      pivotRef,
+      reducedMotion,
+    ],
+  );
+
   useEffect(() => {
-    if (initialSequence !== "intro-solve" || paused || reducedMotion) {
+    if (!hasScrollSolve || scrollSolveProgress === undefined) return undefined;
+    if (typeof scrollSolveProgress === "number") {
+      applyScrollProgress(scrollSolveProgress);
+      return undefined;
+    }
+    applyScrollProgress(scrollSolveProgress.get());
+    return scrollSolveProgress.on("change", applyScrollProgress);
+  }, [applyScrollProgress, hasScrollSolve, scrollSolveProgress]);
+
+  // Rapid 3-step mechanical solve sequence when introSolveSequence is true
+  useEffect(() => {
+    if (!isIntroSolve || paused || introSolveTriggeredRef.current) {
+      return undefined;
+    }
+
+    if (reducedMotion) {
+      introSolveTriggeredRef.current = true;
+      if (!isCubeSolved(cubeRef.current)) {
+        const solved = createSolvedCube();
+        cubeRef.current = solved;
+        setModel({ cube: solved, activeSlice: null });
+      }
+      if (!introSolveNotifiedRef.current) {
+        introSolveNotifiedRef.current = true;
+        onIntroSolveCompleteRef.current?.();
+      }
       return undefined;
     }
 
     const timer = setTimeout(() => {
+      if (introSolveTriggeredRef.current) return;
+      introSolveTriggeredRef.current = true;
       const history = [...cubeRef.current.history];
       if (history.length === 0) return;
       const unwind = history.reverse().map(getInverseMove);
-      cubeRef.current = { ...cubeRef.current, history: [] };
-      queueMoves(unwind, false, true);
-    }, 160);
+      const cleared = { ...cubeRef.current, history: [] as readonly CubeMove[] };
+      cubeRef.current = cleared;
+      setModel((prev) => ({ ...prev, cube: cleared }));
+      queueMoves(unwind, false, true, {
+        durationMs: INTRO_MOVE_DURATION_MS,
+        interMovePauseMs: INTRO_INTER_MOVE_PAUSE_MS,
+      });
+    }, INTRO_HOLD_MS);
 
     return () => clearTimeout(timer);
-  }, [initialSequence, paused, queueMoves, reducedMotion]);
+  }, [isIntroSolve, paused, queueMoves, reducedMotion]);
 
   // Continuous autonomous self-solving idle sequence on hero cube
   useEffect(() => {
     const canAutoPlay =
-      initialSequence !== "intro-solve" &&
+      !isIntroSolve &&
       variant === "hero" &&
-      interactive &&
+      effectiveInteractive &&
       agentState === "idle" &&
       !paused &&
       !reducedMotion &&
@@ -708,7 +1062,9 @@ export function useRubiksPhysics({
           cycle.moves = [...cubeRef.current.history]
             .reverse()
             .map(getInverseMove);
-          cubeRef.current = { ...cubeRef.current, history: [] };
+          const cleared = { ...cubeRef.current, history: [] as readonly CubeMove[] };
+          cubeRef.current = cleared;
+          setModel((prev) => ({ ...prev, cube: cleared }));
           cycle.index = 0;
         }
 
@@ -735,7 +1091,9 @@ export function useRubiksPhysics({
           const hist = cubeRef.current.history;
           cycle.phase = "solve";
           cycle.moves = [...hist].reverse().map(getInverseMove);
-          cubeRef.current = { ...cubeRef.current, history: [] };
+          const cleared = { ...cubeRef.current, history: [] as readonly CubeMove[] };
+          cubeRef.current = cleared;
+          setModel((prev) => ({ ...prev, cube: cleared }));
           cycle.index = 0;
           scheduleStep(120);
           return;
@@ -778,8 +1136,8 @@ export function useRubiksPhysics({
     agentState,
     clearAutoTimer,
     docVisible,
-    initialSequence,
-    interactive,
+    effectiveInteractive,
+    isIntroSolve,
     isInteracting,
     paused,
     queueMoves,
@@ -789,6 +1147,11 @@ export function useRubiksPhysics({
 
   // React cleanly to agentState choreography changes
   useEffect(() => {
+    if (isIntroSolve) {
+      prevAgentStateRef.current = agentState;
+      return undefined;
+    }
+
     const prev = prevAgentStateRef.current;
     prevAgentStateRef.current = agentState;
 
@@ -845,7 +1208,7 @@ export function useRubiksPhysics({
     }
 
     return undefined;
-  }, [agentState, ensureLoop, paused, queueMoves, reducedMotion, solve]);
+  }, [agentState, ensureLoop, isIntroSolve, paused, queueMoves, reducedMotion, solve]);
 
   const capturePointer = useCallback(
     (pointerId: number) => {
@@ -877,9 +1240,12 @@ export function useRubiksPhysics({
 
   const onStagePointerDown = useCallback(
     (event: ReactPointerEvent<HTMLDivElement>) => {
-      if (!interactive) return;
+      if (!effectiveInteractive) return;
       if (pendingDragRef.current || lockedSliceRef.current) return;
 
+      if (hasScrollSolve) {
+        scrollStateRef.current.manualOverride = true;
+      }
       event.preventDefault();
       settleAutoTurnForManualControl();
       capturePointer(event.pointerId);
@@ -895,7 +1261,8 @@ export function useRubiksPhysics({
     [
       capturePointer,
       ensureLoop,
-      interactive,
+      effectiveInteractive,
+      hasScrollSolve,
       settleAutoTurnForManualControl,
     ],
   );
@@ -906,8 +1273,12 @@ export function useRubiksPhysics({
       faceKey: FaceKey,
       event: ReactPointerEvent<HTMLElement>,
     ) => {
-      if (!interactive) return;
+      if (!effectiveInteractive) return;
       event.stopPropagation();
+
+      if (hasScrollSolve) {
+        scrollStateRef.current.manualOverride = true;
+      }
 
       if (event.button === 2 || event.shiftKey) {
         event.preventDefault();
@@ -941,14 +1312,15 @@ export function useRubiksPhysics({
     [
       capturePointer,
       ensureLoop,
-      interactive,
+      effectiveInteractive,
+      hasScrollSolve,
       settleAutoTurnForManualControl,
     ],
   );
 
   const onStagePointerMove = useCallback(
     (event: ReactPointerEvent<HTMLDivElement>) => {
-      if (!interactive) return;
+      if (!effectiveInteractive) return;
       if (
         orbitDragRef.current?.pointerId === event.pointerId ||
         pendingDragRef.current?.pointerId === event.pointerId ||
@@ -1082,7 +1454,7 @@ export function useRubiksPhysics({
         }
       }
     },
-    [applyCoreTransform, applyPivotTransform, interactive],
+    [applyCoreTransform, applyPivotTransform, effectiveInteractive],
   );
 
   const onStagePointerUp = useCallback(
@@ -1131,6 +1503,7 @@ export function useRubiksPhysics({
     activeSlice: model.activeSlice,
     isSolved: isCubeSolved(model.cube),
     isInteracting,
+    scrollLocked,
     initialTransform: quatToMatrix3d(quatRef.current),
     onStagePointerDown,
     onStickerPointerDown,

@@ -1,3 +1,5 @@
+import type { MotionValue } from "motion/react";
+
 export type CubeAgentState =
   | "idle"
   | "working"
@@ -14,6 +16,10 @@ export interface NitiCubeProps {
   sizePx?: number;
   interactive?: boolean;
   showControls?: boolean;
+  introSolveSequence?: boolean;
+  onIntroSolveComplete?: () => void;
+  scrollSolveProgress?: MotionValue<number> | number;
+  forceMotion?: boolean;
   initialSequence?: "solved" | "intro-solve";
   className?: string;
 }

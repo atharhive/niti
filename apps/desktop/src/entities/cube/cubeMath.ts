@@ -62,6 +62,38 @@ export const FACE_KEYS: readonly FaceKey[] = [
   "bottom",
 ];
 
+/**
+ * Deterministic 3-move intro scramble (R, U, F') affecting all three
+ * front-facing isometric planes (Top, Front, Right) so the speed-solve
+ * unwind (F, U', R') is unmistakably visible.
+ */
+export const INTRO_SCRAMBLE_MOVES: readonly CubeMove[] = [
+  { axis: "x", layer: 1, dir: 1 }, // R
+  { axis: "y", layer: -1, dir: 1 }, // U
+  { axis: "z", layer: 1, dir: -1 }, // F'
+];
+
+export const INTRO_UNWIND_MOVES: readonly CubeMove[] = [
+  ...INTRO_SCRAMBLE_MOVES,
+]
+  .reverse()
+  .map((m) => ({
+    axis: m.axis,
+    layer: m.layer,
+    dir: (m.dir === 1 ? -1 : 1) as CubeDir,
+  }));
+
+export interface ScrollSolveSnapshot {
+  readonly stageIndex: 0 | 1 | 2 | 3;
+  readonly cube: CubeState;
+  readonly activeSlice: {
+    readonly axis: CubeAxis;
+    readonly layer: CubeLayer;
+  } | null;
+  readonly angleDeg: number;
+  readonly locked: boolean;
+}
+
 const COORDS: readonly CubeLayer[] = [-1, 0, 1];
 
 function toLayer(n: number): CubeLayer {
@@ -239,4 +271,69 @@ export function toMatrix3d(cubie: CubieState, tileSize: number): string {
   const tz = cubie.pos.z * tileSize;
 
   return `matrix3d(${m[0]},${m[3]},${m[6]},0,${m[1]},${m[4]},${m[7]},0,${m[2]},${m[5]},${m[8]},0,${tx},${ty},${tz},1)`;
+}
+
+let cachedScrollSolveStages:
+  | readonly [CubeState, CubeState, CubeState, CubeState]
+  | null = null;
+
+function getScrollSolveStages(): readonly [
+  CubeState,
+  CubeState,
+  CubeState,
+  CubeState,
+] {
+  if (cachedScrollSolveStages) return cachedScrollSolveStages;
+  let stage0 = createSolvedCube();
+  for (const m of INTRO_SCRAMBLE_MOVES) {
+    stage0 = applyMove(stage0, m.axis, m.layer, m.dir, false);
+  }
+  const m0 = INTRO_UNWIND_MOVES[0]!;
+  const m1 = INTRO_UNWIND_MOVES[1]!;
+  const stage1 = applyMove(stage0, m0.axis, m0.layer, m0.dir, false);
+  const stage2 = applyMove(stage1, m1.axis, m1.layer, m1.dir, false);
+  const stage3 = createSolvedCube();
+  cachedScrollSolveStages = [stage0, stage1, stage2, stage3] as const;
+  return cachedScrollSolveStages;
+}
+
+export function computeScrollSolveSnapshot(
+  progress: number,
+): ScrollSolveSnapshot {
+  const stages = getScrollSolveStages();
+  const t = Math.max(0, Math.min(1, Number.isFinite(progress) ? progress : 0));
+
+  if (t >= 0.995) {
+    return {
+      stageIndex: 3,
+      cube: stages[3],
+      activeSlice: null,
+      angleDeg: 0,
+      locked: true,
+    };
+  }
+
+  if (t <= 0) {
+    return {
+      stageIndex: 0,
+      cube: stages[0],
+      activeSlice: null,
+      angleDeg: 0,
+      locked: false,
+    };
+  }
+
+  const scaled = t * 3;
+  const segment = Math.min(2, Math.floor(scaled)) as 0 | 1 | 2;
+  const local = Math.max(0, Math.min(1, scaled - segment));
+  const move = INTRO_UNWIND_MOVES[segment]!;
+  const eased = 1 - Math.pow(1 - local, 3);
+
+  return {
+    stageIndex: segment,
+    cube: stages[segment],
+    activeSlice: { axis: move.axis, layer: move.layer },
+    angleDeg: move.dir * 90 * eased,
+    locked: false,
+  };
 }

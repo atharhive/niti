@@ -10,6 +10,7 @@
   /* Architectural Depth Surfaces */
   --niti-rail: #090b0f;
   --niti-canvas: #0b0d11;
+  --bg-canvas: var(--niti-canvas);
   --niti-surface: #11141b;
   --niti-surface-elevated: #151820;
   --niti-surface-hover: #1b1f29;
@@ -30,13 +31,14 @@
   --niti-spotlight-border: rgba(255, 255, 255, 0.07);
   --niti-spotlight-sheen: rgba(255, 255, 255, 0.055);
   --niti-spotlight-ring: rgba(212, 155, 75, 0.28);
-  --niti-dock-bg: rgba(14, 17, 23, 0.78);
+  --niti-dock-bg: rgba(14, 17, 23, 0.9);
   --niti-dock-border: rgba(255, 255, 255, 0.1);
   --niti-dock-shadow:
     0 22px 54px rgba(0, 0, 0, 0.62), 0 2px 10px rgba(0, 0, 0, 0.35);
 
   /* Typography */
   --niti-text-primary: #f2f4f7;
+  --text-primary: var(--niti-text-primary);
   --niti-text-secondary: #8b94a3;
   --niti-text-tertiary: #667080;
 
@@ -110,6 +112,7 @@
   /* Swiss Financial Broadsheet / Warm Archival Paper (Zero Sterile White Glare) */
   --niti-rail: #e4dfd4;
   --niti-canvas: #ece8df;
+  --bg-canvas: var(--niti-canvas);
   --niti-surface: #f7f4ed;
   --niti-surface-elevated: #fbf9f4;
   --niti-surface-hover: #ede9df;
@@ -138,13 +141,14 @@
   --niti-spotlight-border: rgba(17, 22, 20, 0.11);
   --niti-spotlight-sheen: rgba(255, 255, 255, 0.65);
   --niti-spotlight-ring: rgba(184, 125, 50, 0.28);
-  --niti-dock-bg: rgba(247, 244, 237, 0.88);
+  --niti-dock-bg: rgba(247, 244, 237, 0.94);
   --niti-dock-border: rgba(17, 22, 20, 0.12);
   --niti-dock-shadow:
     0 18px 44px rgba(17, 22, 20, 0.12), 0 2px 8px rgba(17, 22, 20, 0.05);
 
   /* Deep Archival Ink Typography */
   --niti-text-primary: #111614;
+  --text-primary: var(--niti-text-primary);
   --niti-text-secondary: #4b5450;
   --niti-text-tertiary: #6d7672;
 

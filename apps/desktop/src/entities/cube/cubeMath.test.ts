@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   applyMove,
+  computeScrollSolveSnapshot,
   createSolvedCube,
   generateScramble,
   getInverseMove,
@@ -60,5 +61,32 @@ describe("entities/cube/cubeMath", () => {
     expect(toMatrix3d(corner, 60)).toBe(
       "matrix3d(1,0,0,0,0,1,0,0,0,0,1,0,-60,-60,-60,1)",
     );
+  });
+
+  it("computes deterministic bidirectional scroll-solve snapshots from scrambled to solved", () => {
+    const start = computeScrollSolveSnapshot(0);
+    expect(start.stageIndex).toBe(0);
+    expect(start.locked).toBe(false);
+    expect(isCubeSolved(start.cube)).toBe(false);
+
+    const midMove1 = computeScrollSolveSnapshot(0.15);
+    expect(midMove1.stageIndex).toBe(0);
+    expect(midMove1.activeSlice).toEqual({ axis: "z", layer: 1 });
+    expect(midMove1.angleDeg).toBeGreaterThan(0);
+
+    const midMove2 = computeScrollSolveSnapshot(0.5);
+    expect(midMove2.stageIndex).toBe(1);
+    expect(midMove2.activeSlice).toEqual({ axis: "y", layer: -1 });
+    expect(midMove2.angleDeg).toBeLessThan(0);
+
+    const midMove3 = computeScrollSolveSnapshot(0.82);
+    expect(midMove3.stageIndex).toBe(2);
+    expect(midMove3.activeSlice).toEqual({ axis: "x", layer: 1 });
+
+    const end = computeScrollSolveSnapshot(1);
+    expect(end.stageIndex).toBe(3);
+    expect(end.locked).toBe(true);
+    expect(end.activeSlice).toBeNull();
+    expect(isCubeSolved(end.cube)).toBe(true);
   });
 });

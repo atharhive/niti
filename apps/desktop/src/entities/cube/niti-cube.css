@@ -23,7 +23,13 @@
 }
 
 .niti-cube-scene[data-variant="hero"] {
-  min-height: calc(var(--cube-size) * 1.42);
+  min-height: calc(var(--cube-size) * 1.46);
+}
+
+@media (max-width: 639px) {
+  .niti-cube-scene[data-variant="hero"] {
+    min-height: calc(var(--cube-size) * 1.4);
+  }
 }
 
 .niti-cube-scene[data-variant="docked"],
@@ -38,8 +44,31 @@
   height: var(--cube-size);
 }
 
-[data-theme="stone"] .niti-cube-scene[data-variant="hero"] {
-  filter: drop-shadow(0 20px 30px rgba(20, 21, 24, 0.22));
+/* Sibling floor shadow behind 3D cube so preserve-3d is never flattened by parent filter */
+.niti-cube-floor-shadow {
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  width: 164px;
+  height: 26px;
+  transform: translateX(-50%);
+  border-radius: 9999px;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(0, 0, 0, 0.36) 0%,
+    transparent 72%
+  );
+  opacity: 0.65;
+}
+
+[data-theme="stone"] .niti-cube-floor-shadow {
+  background: radial-gradient(
+    ellipse at center,
+    rgba(17, 22, 20, 0.24) 0%,
+    transparent 72%
+  );
+  opacity: 0.85;
 }
 
 .niti-cube-ambient {
@@ -49,7 +78,7 @@
   transform-style: preserve-3d;
 }
 
-.niti-cube-scene[data-variant="hero"][data-state="idle"][data-interacting="false"]
+.niti-cube-scene[data-variant="hero"][data-state="idle"][data-interacting="false"]:not([data-intro-solve="true"])
   .niti-cube-ambient {
   animation: niti-cube-ambient-float 8s ease-in-out infinite alternate;
 }
