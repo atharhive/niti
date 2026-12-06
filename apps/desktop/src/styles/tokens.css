@@ -1,0 +1,213 @@
+/* ==========================================================================
+   Niti Design Tokens, Expressive Typography & Tailwind v4 Theme Mappings
+   ========================================================================== */
+
+:root {
+  --bg-canvas: var(--niti-canvas);
+  --text-primary: var(--niti-text-primary);
+
+  --font-display:
+    "Plus Jakarta Sans Variable", "Instrument Sans Variable", "Geist Variable",
+    system-ui, sans-serif;
+  --font-sans:
+    "Geist Variable", "Plus Jakarta Sans Variable", system-ui, sans-serif;
+  --font-mono:
+    "Geist Variable", "Plus Jakarta Sans Variable", system-ui, sans-serif;
+
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out-strong: cubic-bezier(0.77, 0, 0.175, 1);
+
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 7px;
+  --radius-lg: 10px;
+
+  --z-sticky: 10;
+  --z-popover: 30;
+  --z-drawer-backdrop: 40;
+  --z-drawer: 50;
+  --z-modal: 60;
+}
+
+@theme inline {
+  --font-display: var(--font-display);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+
+  /* Corporate Obsidian / Stone Semantic Colors */
+  --color-rail: var(--niti-rail);
+  --color-canvas: var(--niti-canvas);
+  --color-surface: var(--niti-surface);
+  --color-surface-elevated: var(--niti-surface-elevated);
+  --color-surface-hover: var(--niti-surface-hover);
+  --color-hairline: var(--niti-hairline);
+  --color-hairline-strong: var(--niti-hairline-strong);
+
+  --color-ink-primary: var(--niti-text-primary);
+  --color-ink-secondary: var(--niti-text-secondary);
+  --color-ink-tertiary: var(--niti-text-tertiary);
+
+  --color-accent: var(--niti-accent);
+  --color-accent-ink: var(--niti-accent-ink);
+  --color-silver: var(--niti-silver);
+
+  --color-verified: var(--niti-verified);
+  --color-approval: var(--niti-approval);
+  --color-alert: var(--niti-alert);
+
+  /* Bridge legacy feature utility classes cleanly to active theme tokens */
+  --color-slate-950: var(--niti-canvas);
+  --color-slate-900: var(--niti-surface-elevated);
+  --color-slate-800: var(--niti-hairline-strong);
+  --color-slate-700: var(--niti-hairline-strong);
+  --color-slate-500: var(--niti-text-tertiary);
+  --color-slate-400: var(--niti-text-secondary);
+  --color-slate-300: var(--niti-text-secondary);
+  --color-slate-200: var(--niti-text-primary);
+  --color-slate-100: var(--niti-text-primary);
+}
+
+.font-display-swiss {
+  font-family: var(--font-display);
+  letter-spacing: -0.022em;
+  line-height: 1.08;
+}
+
+.font-mono-tabular {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* Bead-blasted anodized aluminum micro-grain (100% offline inline SVG noise) */
+.niti-anodized-noise {
+  pointer-events: none;
+  opacity: 0.028;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+}
+
+/* Razor-fine 28px hairline drafting dot/cross grid (Archival Paper & Obsidian Blueprint) */
+.niti-archival-grid {
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+[data-theme="stone"] .niti-archival-grid {
+  background-image:
+    radial-gradient(rgba(17, 22, 20, 0.09) 0.9px, transparent 0.9px),
+    linear-gradient(to right, rgba(17, 22, 20, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(17, 22, 20, 0.045) 1px, transparent 1px);
+  background-size: 28px 28px;
+  background-position:
+    -0.5px -0.5px,
+    0 0,
+    0 0;
+}
+
+/* Subtle radial drafting grid behind spatial idle stages */
+.niti-drafting-grid {
+  pointer-events: none;
+  background-image: radial-gradient(
+    var(--niti-hairline-strong) 1px,
+    transparent 1px
+  );
+  background-size: 28px 28px;
+  mask-image: radial-gradient(
+    ellipse 68% 62% at 50% 45%,
+    black 18%,
+    transparent 78%
+  );
+}
+
+[data-theme="stone"] .niti-drafting-grid {
+  background-image: radial-gradient(
+    rgba(17, 22, 20, 0.14) 1px,
+    transparent 1px
+  );
+}
+
+/* Specular spotlight border ring mask */
+.niti-spotlight-ring {
+  padding: 1px;
+  background: radial-gradient(
+    240px circle at var(--mx, 50%) var(--my, 50%),
+    var(--niti-spotlight-ring),
+    transparent 68%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+
+@keyframes niti-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.niti-skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--niti-skeleton-base);
+}
+
+.niti-skeleton-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--niti-skeleton-shine) 50%,
+    transparent 100%
+  );
+  animation: niti-shimmer 1.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .niti-skeleton-shimmer::after {
+    animation: none;
+    transform: none;
+    opacity: 0;
+  }
+}
+
+/* Subtle hover-only 6px corporate scrollbar */
+.niti-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+
+.niti-scrollbar:hover,
+.niti-scrollbar:focus-within {
+  scrollbar-color: var(--niti-hairline-strong) transparent;
+}
+
+.niti-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.niti-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.niti-scrollbar::-webkit-scrollbar-thumb {
+  background-color: transparent;
+  border-radius: 9999px;
+}
+
+.niti-scrollbar:hover::-webkit-scrollbar-thumb,
+.niti-scrollbar:focus-within::-webkit-scrollbar-thumb {
+  background-color: var(--niti-hairline-strong);
+}
