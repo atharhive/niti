@@ -227,7 +227,7 @@ export default function App() {
           busy={controlsBusy}
         />
 
-        {recommendation && (
+        {tab === "feed" && recommendation && (
           <Onboarding
             data={recommendation}
             onInstall={() =>

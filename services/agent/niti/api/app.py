@@ -22,7 +22,8 @@ from pydantic import BaseModel, ConfigDict
 from starlette.middleware.base import RequestResponseEndpoint
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from niti.approvals.policy import Policy
+from niti.approvals.policy import Policy,ActionClass, classify
+from niti.llm.ollama import ToolCall
 from niti.approvals.queue import AsyncApprovalGate
 from niti.config import config_dir, repo_root
 from niti.core.events import EventBus, StepEvent
@@ -173,7 +174,7 @@ def create_app(ctx: AppContext) -> FastAPI:
                 )
                 raise HTTPException(409, detail)
 
-            return {"message": "Ledger Creation form reached."}    
+            return {"message": "Ledger Creation form reached."}
     jobs: dict[str, JobRecord] = {}
 
     async def _run_job(job_id: str, instruction: str, client_id: str | None) -> None:
@@ -359,10 +360,45 @@ def build_default_app() -> FastAPI:
     )
     app = create_app(ctx)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
+    sample_email_task: asyncio.Task[None] | None = None
+
+    async def review_sample_email() -> None:
+        name = "outbox.queue_email"
+        draft = {
+            "to": "sharma@example.invalid",
+            "subject": "Please confirm savings interest",
+            "body": (
+                "Dear Mr Sharma, please confirm your savings interest "
+                "for the ITR review."
+            ),
+        }
+        try:
+            tool = ctx.registry.get(name)
+            call = ToolCall(name=name, arguments=draft)
+            decision = await ctx.gate.wait_for(call, tool)
+
+            if decision.decision == "reject":
+                return
+
+            args = dict(call.arguments)
+            if decision.decision == "edit":
+                if not decision.args:
+                    logging.getLogger(__name__).warning(
+                        "Sample email edit had no arguments; draft was not queued."
+                    )
+                    return
+                args.update(decision.args)
+
+            result = ctx.registry.run(name, args)
+            if not result.ok:
+                logging.getLogger(__name__).error("Could not queue the approved sample email.")
+        except Exception:
+            logging.getLogger(__name__).exception("Sample email review failed.")
 
     @app.post("/sample-run")
     async def sample_run() -> list[StepEvent]:
         client_id = "client_01"
+        nonlocal sample_email_task
         folder = services.client_dir(client_id)
         paths = {
             key: str(next(folder.glob(pattern)))
@@ -386,6 +422,10 @@ def build_default_app() -> FastAPI:
             "tracker.update",
             {"client_id": client_id, "status": "Draft for CA review", "pending_items": fields},
         )
+        if "savings_interest" in fields:
+            if classify("outbox.queue_email", ctx.policy) is ActionClass.NEEDS_APPROVAL:
+                if sample_email_task is None or sample_email_task.done():
+                    sample_email_task = asyncio.create_task(review_sample_email())
         return [
             StepEvent(
                 kind="tool_result",
