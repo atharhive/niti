@@ -22,7 +22,7 @@ from pydantic import BaseModel, ConfigDict
 from starlette.middleware.base import RequestResponseEndpoint
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from niti.approvals.policy import Policy
+from niti.approvals.policy import ActionClass, Policy, classify
 from niti.approvals.queue import AsyncApprovalGate
 from niti.config import config_dir, repo_root
 from niti.core.events import EventBus, StepEvent
@@ -30,6 +30,7 @@ from niti.core.loop import AgentDeps, AgentOutcome, LLMProtocol, run_agent
 from niti.core.skills import load_skills, select_skills
 from niti.llm.hardware import HardwareInfo
 from niti.llm.models import ModelCatalog, ModelChoice, recommend_model
+from niti.llm.ollama import ToolCall
 from niti.tools.outbox_sender import Connectivity, SmtpSender, flush_outbox
 from niti.tools.registry import ToolRegistry
 from niti.tools.wiring import Services, build_default_registry
@@ -99,6 +100,7 @@ def create_app(ctx: AppContext) -> FastAPI:
         if origin is not None and origin not in origins:
             return JSONResponse({"detail": "Untrusted browser origin"}, status_code=403)
         return await call_next(request)
+
     import os
     from tempfile import TemporaryDirectory
 
@@ -106,7 +108,9 @@ def create_app(ctx: AppContext) -> FastAPI:
 
     model_dir = (
         Path(os.environ.get("LOCALAPPDATA", Path.home() / ".local" / "share"))
-        / "Niti" / "models" / "faster-whisper-small"
+        / "Niti"
+        / "models"
+        / "faster-whisper-small"
     )
     speech = WhisperSTT(model_size=str(model_dir))
     speech_lock = asyncio.Lock()
@@ -132,6 +136,7 @@ def create_app(ctx: AppContext) -> FastAPI:
             async with speech_lock:
                 transcript = await speech.transcribe(audio_path)
             return {"text": transcript.text}
+
     import sys
 
     tally_navigation_lock = asyncio.Lock()
@@ -150,7 +155,8 @@ def create_app(ctx: AppContext) -> FastAPI:
                 sys.executable,
                 "-u",
                 str(runner),
-                "--runs", "1",
+                "--runs",
+                "1",
                 "--navigation-only",
                 cwd=str(agent_dir),
                 stdout=asyncio.subprocess.PIPE,
@@ -158,22 +164,24 @@ def create_app(ctx: AppContext) -> FastAPI:
             )
             try:
                 output, _ = await asyncio.wait_for(process.communicate(), timeout=300)
-            except asyncio.TimeoutError:
+            except TimeoutError as err:
                 if process.returncode is None:
                     process.kill()
                 await process.wait()
-                raise HTTPException(504, "Tally navigation timed out.")
+                raise HTTPException(504, "Tally navigation timed out.") from err
 
             log = output.decode(errors="replace")
             if process.returncode != 0:
                 logging.getLogger(__name__).warning("Tally navigation failed\n%s", log)
                 detail = next(
                     (line for line in log.splitlines() if line.startswith("Live result:")),
-                    "Navigation failed. Check that Tally is at the Gateway with Create highlighted.",
+                    "Navigation failed. Check that Tally is at the Gateway "
+                    "with Create highlighted.",
                 )
                 raise HTTPException(409, detail)
 
-            return {"message": "Ledger Creation form reached."}    
+            return {"message": "Ledger Creation form reached."}
+
     jobs: dict[str, JobRecord] = {}
 
     async def _run_job(job_id: str, instruction: str, client_id: str | None) -> None:
@@ -359,10 +367,42 @@ def build_default_app() -> FastAPI:
     )
     app = create_app(ctx)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
+    sample_email_task: asyncio.Task[None] | None = None
+
+    async def review_sample_email() -> None:
+        name = "outbox.queue_email"
+        draft = {
+            "to": "sharma@example.invalid",
+            "subject": "Please confirm savings interest",
+            "body": ("Dear Mr Sharma, please confirm your savings interest for the ITR review."),
+        }
+        try:
+            tool = ctx.registry.get(name)
+            call = ToolCall(name=name, arguments=draft)
+            decision = await ctx.gate.wait_for(call, tool)
+
+            if decision.decision == "reject":
+                return
+
+            args = dict(call.arguments)
+            if decision.decision == "edit":
+                if not decision.args:
+                    logging.getLogger(__name__).warning(
+                        "Sample email edit had no arguments; draft was not queued."
+                    )
+                    return
+                args.update(decision.args)
+
+            result = ctx.registry.run(name, args)
+            if not result.ok:
+                logging.getLogger(__name__).error("Could not queue the approved sample email.")
+        except Exception:
+            logging.getLogger(__name__).exception("Sample email review failed.")
 
     @app.post("/sample-run")
     async def sample_run() -> list[StepEvent]:
         client_id = "client_01"
+        nonlocal sample_email_task
         folder = services.client_dir(client_id)
         paths = {
             key: str(next(folder.glob(pattern)))
@@ -386,6 +426,12 @@ def build_default_app() -> FastAPI:
             "tracker.update",
             {"client_id": client_id, "status": "Draft for CA review", "pending_items": fields},
         )
+        if (
+            "savings_interest" in fields
+            and classify("outbox.queue_email", ctx.policy) is ActionClass.NEEDS_APPROVAL
+            and (sample_email_task is None or sample_email_task.done())
+        ):
+            sample_email_task = asyncio.create_task(review_sample_email())
         return [
             StepEvent(
                 kind="tool_result",
