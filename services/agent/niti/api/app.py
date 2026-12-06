@@ -100,6 +100,7 @@ def create_app(ctx: AppContext) -> FastAPI:
         if origin is not None and origin not in origins:
             return JSONResponse({"detail": "Untrusted browser origin"}, status_code=403)
         return await call_next(request)
+
     import os
     from tempfile import TemporaryDirectory
 
@@ -107,7 +108,9 @@ def create_app(ctx: AppContext) -> FastAPI:
 
     model_dir = (
         Path(os.environ.get("LOCALAPPDATA", Path.home() / ".local" / "share"))
-        / "Niti" / "models" / "faster-whisper-small"
+        / "Niti"
+        / "models"
+        / "faster-whisper-small"
     )
     speech = WhisperSTT(model_size=str(model_dir))
     speech_lock = asyncio.Lock()
@@ -133,6 +136,7 @@ def create_app(ctx: AppContext) -> FastAPI:
             async with speech_lock:
                 transcript = await speech.transcribe(audio_path)
             return {"text": transcript.text}
+
     import sys
 
     tally_navigation_lock = asyncio.Lock()
@@ -151,7 +155,8 @@ def create_app(ctx: AppContext) -> FastAPI:
                 sys.executable,
                 "-u",
                 str(runner),
-                "--runs", "1",
+                "--runs",
+                "1",
                 "--navigation-only",
                 cwd=str(agent_dir),
                 stdout=asyncio.subprocess.PIPE,
@@ -176,6 +181,7 @@ def create_app(ctx: AppContext) -> FastAPI:
                 raise HTTPException(409, detail)
 
             return {"message": "Ledger Creation form reached."}
+
     jobs: dict[str, JobRecord] = {}
 
     async def _run_job(job_id: str, instruction: str, client_id: str | None) -> None:
@@ -368,10 +374,7 @@ def build_default_app() -> FastAPI:
         draft = {
             "to": "sharma@example.invalid",
             "subject": "Please confirm savings interest",
-            "body": (
-                "Dear Mr Sharma, please confirm your savings interest "
-                "for the ITR review."
-            ),
+            "body": ("Dear Mr Sharma, please confirm your savings interest for the ITR review."),
         }
         try:
             tool = ctx.registry.get(name)
