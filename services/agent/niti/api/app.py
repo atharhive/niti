@@ -31,6 +31,8 @@ from niti.core.skills import load_skills, select_skills
 from niti.llm.hardware import HardwareInfo
 from niti.llm.models import ModelCatalog, ModelChoice, recommend_model
 from niti.llm.ollama import ToolCall
+from niti.security.auth import PartnerAuthStore, SessionAuthManager
+from niti.security.egress import passive_connectivity
 from niti.tools.outbox_sender import Connectivity, SmtpSender, flush_outbox
 from niti.tools.registry import ToolRegistry
 from niti.tools.wiring import Services, build_default_registry
@@ -51,6 +53,33 @@ class ResolveRequest(BaseModel):
 
     decision: str  # approve | edit | reject
     args: dict[str, Any] | None = None
+    expected_payload_sha256: str | None = None
+
+
+class PinRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    pin: str
+
+
+class CreateClientRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    client_id: str
+    display_name: str
+    pan: str | None = None
+
+
+class TallyLedgerRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    client_id: str = "client_01"
+    ledger_name: str
+    parent_group: str = "Sundry Debtors"
+    opening_balance: int = 0
+    company_name: str = ""
+    mode: str = "xml"  # xml | vision
+    post_to_gateway: bool = False
 
 
 @dataclass
@@ -77,10 +106,15 @@ class AppContext:
     hardware: Callable[[], HardwareInfo]
     catalog: ModelCatalog
     model_name: str = "qwen3:4b"
+    auth: SessionAuthManager | None = None
 
 
 def create_app(ctx: AppContext) -> FastAPI:
     app = FastAPI(title="Niti sidecar", version="0.1.0")
+    auth = ctx.auth or SessionAuthManager(
+        PartnerAuthStore(ctx.services.audit.path.parent / "auth.json")
+    )
+    ctx.auth = auth
     origins = [
         "http://127.0.0.1:8642",
         "http://localhost:8642",
@@ -91,15 +125,110 @@ def create_app(ctx: AppContext) -> FastAPI:
         CORSMiddleware,
         allow_origins=origins,
         allow_methods=["GET", "POST"],
-        allow_headers=["Content-Type"],
+        allow_headers=[
+            "Content-Type",
+            "X-Niti-Session-Token",
+            "X-Niti-Approval-Token",
+            "X-Niti-PDF-Password",
+        ],
+    )
+
+    _PUBLIC_EXACT = {"/health", "/auth/bootstrap", "/", "/index.html"}
+    _API_PREFIXES = (
+        "/command",
+        "/jobs/",
+        "/approvals/",
+        "/clients",
+        "/outbox",
+        "/audit",
+        "/models/",
+        "/status",
+        "/voice/",
+        "/tally/",
+        "/sample-run",
+        "/sample-workbook",
+        "/auth/",
     )
 
     @app.middleware("http")
-    async def check_origin(request: Request, call_next: RequestResponseEndpoint) -> Response:
+    async def check_origin_and_session(
+        request: Request, call_next: RequestResponseEndpoint
+    ) -> Response:
         origin = request.headers.get("origin")
         if origin is not None and origin not in origins:
             return JSONResponse({"detail": "Untrusted browser origin"}, status_code=403)
+        path = request.url.path
+        if request.method == "OPTIONS" or path in _PUBLIC_EXACT:
+            return await call_next(request)
+        if path.startswith(_API_PREFIXES):
+            token = request.headers.get("x-niti-session-token") or request.query_params.get(
+                "session_token"
+            )
+            if not auth.verify_session(token):
+                return JSONResponse(
+                    {"detail": "Missing or invalid X-Niti-Session-Token"},
+                    status_code=401,
+                )
         return await call_next(request)
+
+    def _require_approval_token(request: Request, action_label: str) -> None:
+        token = request.headers.get("x-niti-approval-token")
+        if not auth.verify_approval(token):
+            ctx.services.audit.append(
+                "approval.auth_failed",
+                f"action={action_label} reason=missing_or_invalid_approval_token",
+            )
+            raise HTTPException(
+                status_code=401,
+                detail="Partner PIN unlock required (missing or expired X-Niti-Approval-Token)",
+            )
+
+    @app.post("/auth/bootstrap")
+    async def auth_bootstrap(request: Request) -> dict[str, str]:
+        origin = request.headers.get("origin")
+        if not auth.allow_dev_bootstrap:
+            raise HTTPException(status_code=403, detail="Dev bootstrap disabled")
+        if origin is not None and origin not in origins:
+            raise HTTPException(status_code=403, detail="Untrusted origin")
+        if origin is None:
+            raise HTTPException(status_code=403, detail="Browser Origin required for dev bootstrap")
+        return {"session_token": auth.session_token}
+
+    @app.get("/auth/status")
+    async def auth_status(request: Request) -> dict[str, object]:
+        return auth.status(request.headers.get("x-niti-approval-token"))
+
+    @app.post("/auth/setup-pin")
+    async def auth_setup_pin(body: PinRequest) -> dict[str, object]:
+        try:
+            auth.pin_store.setup_pin(body.pin)
+        except FileExistsError as err:
+            raise HTTPException(status_code=409, detail=str(err)) from err
+        except ValueError as err:
+            raise HTTPException(status_code=422, detail=str(err)) from err
+        token, expires_at = auth.issue_approval_token()
+        ctx.services.audit.append("auth.pin_configured", "actor=partner_pin")
+        return {"approval_token": token, "expires_at": expires_at}
+
+    @app.post("/auth/unlock")
+    async def auth_unlock(body: PinRequest) -> dict[str, str]:
+        try:
+            ok = auth.pin_store.verify_pin(body.pin)
+        except PermissionError as err:
+            ctx.services.audit.append("approval.auth_failed", "reason=rate_limited")
+            raise HTTPException(status_code=429, detail=str(err)) from err
+        if not ok:
+            ctx.services.audit.append("approval.auth_failed", "reason=invalid_pin")
+            raise HTTPException(status_code=403, detail="Invalid Partner PIN")
+        token, expires_at = auth.issue_approval_token()
+        ctx.services.audit.append("auth.unlocked", "actor=partner_pin")
+        return {"approval_token": token, "expires_at": expires_at}
+
+    @app.post("/auth/lock")
+    async def auth_lock() -> dict[str, bool]:
+        auth.lock()
+        ctx.services.audit.append("auth.locked", "actor=partner_pin")
+        return {"locked": True}
 
     import os
     from tempfile import TemporaryDirectory
@@ -137,50 +266,90 @@ def create_app(ctx: AppContext) -> FastAPI:
                 transcript = await speech.transcribe(audio_path)
             return {"text": transcript.text}
 
-    import sys
-
     tally_navigation_lock = asyncio.Lock()
+    tally_tasks: dict[str, asyncio.Task[None]] = {}
+
+    async def _queue_tally_approval(req: TallyLedgerRequest) -> dict[str, Any]:
+        tool_name = "tally.create_ledger" if req.mode == "xml" else "vision.run_tally_ledger"
+        args: dict[str, Any] = {
+            "client_id": req.client_id,
+            "ledger_name": req.ledger_name,
+            "parent_group": req.parent_group,
+            "opening_balance": req.opening_balance,
+        }
+        if req.mode == "xml":
+            args["company_name"] = req.company_name
+            args["post_to_gateway"] = req.post_to_gateway
+
+        async def _await_and_run() -> None:
+            try:
+                tool = ctx.registry.get(tool_name)
+                call = ToolCall(name=tool_name, arguments=args)
+                decision = await ctx.gate.wait_for(call, tool)
+                if decision.decision == "reject":
+                    return
+                final_args = dict(call.arguments)
+                if decision.decision == "edit" and decision.args:
+                    final_args.update(decision.args)
+                ctx.registry.run(tool_name, final_args)
+            except Exception:
+                logging.getLogger(__name__).exception("Approved Tally action failed")
+
+        task = asyncio.create_task(_await_and_run())
+        key = uuid.uuid4().hex[:8]
+        tally_tasks[key] = task
+        return {
+            "queued": True,
+            "tool_name": tool_name,
+            "message": (
+                f"Queued {tool_name} for Partner PIN approval in the Approvals desk "
+                f"(ledger={req.ledger_name!r}, balance={req.opening_balance})."
+            ),
+        }
+
+    @app.post("/tally/ledger-request")
+    async def tally_ledger_request(body: TallyLedgerRequest) -> dict[str, Any]:
+        from niti.tools.wiring import validate_client_id
+
+        try:
+            validate_client_id(body.client_id)
+        except ValueError as err:
+            raise HTTPException(422, str(err)) from err
+        if body.mode not in {"xml", "vision"}:
+            raise HTTPException(422, "mode must be 'xml' or 'vision'")
+        if body.opening_balance < 0:
+            raise HTTPException(422, "opening_balance must be non-negative")
+        return await _queue_tally_approval(body)
 
     @app.post("/tally/open-ledger-form")
-    async def open_tally_ledger_form() -> dict[str, str]:
+    async def open_tally_ledger_form() -> dict[str, Any]:
+        """Legacy UI trigger routed safely through the authenticated approval gate."""
         if tally_navigation_lock.locked():
-            raise HTTPException(409, "Tally navigation is already running.")
-
-        agent_dir = Path(__file__).resolve().parents[2]
-        runner = agent_dir.parents[1] / "scripts" / "rehearsal_runner.py"
-
-        async with tally_navigation_lock:
-            await asyncio.sleep(5)
-            process = await asyncio.create_subprocess_exec(
-                sys.executable,
-                "-u",
-                str(runner),
-                "--runs",
-                "1",
-                "--navigation-only",
-                cwd=str(agent_dir),
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.STDOUT,
+            raise HTTPException(409, "Tally request is already queued.")
+        return await _queue_tally_approval(
+            TallyLedgerRequest(
+                client_id="client_01",
+                ledger_name="Sharma Savings Interest",
+                parent_group="Indirect Incomes",
+                opening_balance=14_200,
+                mode="xml",
+                post_to_gateway=False,
             )
-            try:
-                output, _ = await asyncio.wait_for(process.communicate(), timeout=300)
-            except TimeoutError as err:
-                if process.returncode is None:
-                    process.kill()
-                await process.wait()
-                raise HTTPException(504, "Tally navigation timed out.") from err
+        )
 
-            log = output.decode(errors="replace")
-            if process.returncode != 0:
-                logging.getLogger(__name__).warning("Tally navigation failed\n%s", log)
-                detail = next(
-                    (line for line in log.splitlines() if line.startswith("Live result:")),
-                    "Navigation failed. Check that Tally is at the Gateway "
-                    "with Create highlighted.",
-                )
-                raise HTTPException(409, detail)
+    @app.get("/clients/{client_id}/tally-xml")
+    async def download_tally_xml(client_id: str) -> FileResponse:
+        from niti.tools.wiring import validate_client_id
 
-            return {"message": "Ledger Creation form reached."}
+        try:
+            validate_client_id(client_id)
+        except ValueError as err:
+            raise HTTPException(422, str(err)) from err
+        assert ctx.services.tally_out_dir is not None
+        path = ctx.services.tally_out_dir / f"{client_id}_tally_import.xml"
+        if not path.is_file():
+            raise HTTPException(404, f"No Tally XML exported for {client_id}")
+        return FileResponse(path, filename=path.name, media_type="application/xml")
 
     jobs: dict[str, JobRecord] = {}
 
@@ -202,12 +371,14 @@ def create_app(ctx: AppContext) -> FastAPI:
             model_name=ctx.model_name,
         )
         try:
-            if client_id and client_id in {
-                p.name for p in ctx.services.samples_dir.glob("client_*")
-            }:
-                folder = ctx.services.client_dir(client_id)
-                paths = sorted(p.name for p in folder.glob("*.pdf"))
-                instruction += f"\nSample client: {client_id}. Folder: {folder}. PDFs: {paths}"
+            if client_id:
+                try:
+                    folder = ctx.services.client_dir(client_id)
+                    docs_root = folder / "docs" if (folder / "docs").is_dir() else folder
+                    paths = sorted(p.name for p in docs_root.glob("*.pdf"))
+                    instruction += f"\nClient: {client_id}. Folder: {docs_root}. PDFs: {paths}"
+                except ValueError:
+                    pass
             skills = select_skills(instruction, load_skills(SKILLS_DIR))
             known = ctx.registry.names()
             allowed = sorted({t for s in skills for t in s.allowed_tools if t in known}) or known
@@ -252,28 +423,155 @@ def create_app(ctx: AppContext) -> FastAPI:
         return [item.model_dump() for item in ctx.gate.pending()]
 
     @app.post("/approvals/{item_id}/resolve")
-    async def approvals_resolve(item_id: str, request: ResolveRequest) -> dict[str, str]:
-        if request.decision not in {"approve", "edit", "reject"}:
+    async def approvals_resolve(
+        item_id: str, body: ResolveRequest, request: Request
+    ) -> dict[str, str]:
+        _require_approval_token(request, f"resolve:{item_id}")
+        if body.decision not in {"approve", "edit", "reject"}:
             raise HTTPException(status_code=422, detail="decision must be approve, edit or reject")
         try:
-            ctx.gate.resolve(item_id, request.decision, request.args)
+            item = ctx.gate.resolve(
+                item_id,
+                body.decision,
+                body.args,
+                expected_payload_sha256=body.expected_payload_sha256,
+            )
         except KeyError as err:
             raise HTTPException(status_code=404, detail=str(err)) from err
+        except TimeoutError as err:
+            raise HTTPException(status_code=410, detail=str(err)) from err
+        except ValueError as err:
+            raise HTTPException(status_code=409, detail=str(err)) from err
+        ctx.services.audit.append(
+            f"approval.{body.decision}",
+            f"item={item.id} tool={item.tool_name} sha256={item.payload_sha256[:16]} "
+            "actor=partner_pin",
+        )
         return {"resolved": item_id}
 
     @app.get("/clients")
     async def clients() -> dict[str, Any]:
+        profiles = (
+            [p.model_dump(mode="json") for p in ctx.services.clients.list_clients()]
+            if ctx.services.clients is not None
+            else []
+        )
         return {
             "tracker": [e.model_dump(mode="json") for e in ctx.services.tracker.list_all()],
+            "profiles": profiles,
             "outbox": ctx.services.outbox.counts(),
         }
+
+    @app.post("/clients")
+    async def create_client(body: CreateClientRequest) -> dict[str, Any]:
+        from niti.tools.wiring import validate_client_id
+
+        try:
+            cid = validate_client_id(body.client_id.strip())
+        except ValueError as err:
+            raise HTTPException(422, str(err)) from err
+        if ctx.services.clients is None or ctx.services.clients_dir is None:
+            raise HTTPException(500, "Client store unavailable")
+        try:
+            record = ctx.services.clients.create_client(
+                cid, body.display_name.strip(), pan=body.pan.strip().upper() if body.pan else None
+            )
+        except ValueError as err:
+            raise HTTPException(409, str(err)) from err
+        docs_dir = ctx.services.clients_dir / cid / "docs"
+        docs_dir.mkdir(parents=True, exist_ok=True)
+        ctx.services.tracker.update(cid, status="Awaiting documents", pending_items=[])
+        ctx.services.audit.append("client.create", f"client={cid}")
+        return record.model_dump(mode="json")
+
+    @app.post("/clients/{client_id}/documents")
+    async def upload_client_document(
+        client_id: str,
+        request: Request,
+        doc_type: str = "form16",
+        filename: str = "document.pdf",
+    ) -> dict[str, Any]:
+        import hashlib
+
+        from niti.tools.pdf import MAX_PDF_BYTES, PdfValidationError, validate_pdf_bytes
+        from niti.tools.wiring import validate_client_id
+
+        try:
+            cid = validate_client_id(client_id)
+        except ValueError as err:
+            raise HTTPException(422, str(err)) from err
+        if doc_type not in {"form16", "ais", "bank"}:
+            raise HTTPException(422, "doc_type must be form16, ais, or bank")
+        if ctx.services.clients is None or ctx.services.clients_dir is None:
+            raise HTTPException(500, "Client store unavailable")
+
+        chunks: list[bytes] = []
+        total = 0
+        async for chunk in request.stream():
+            total += len(chunk)
+            if total > MAX_PDF_BYTES:
+                raise HTTPException(413, "PDF exceeds 25 MB limit")
+            chunks.append(chunk)
+        data = b"".join(chunks)
+        try:
+            validate_pdf_bytes(data)
+        except PdfValidationError as err:
+            raise HTTPException(400, str(err)) from err
+
+        digest = hashlib.sha256(data).hexdigest()
+        docs_dir = ctx.services.clients_dir / cid / "docs"
+        docs_dir.mkdir(parents=True, exist_ok=True)
+        safe_name = Path(filename).name
+        dest = docs_dir / f"{doc_type}_{digest[:8]}.pdf"
+        dest.write_bytes(data)
+
+        record = ctx.services.clients.add_document(
+            client_id=cid,
+            doc_type=doc_type,
+            filename=safe_name,
+            sha256=digest,
+            stored_path=str(dest),
+        )
+        # Never persist or log X-Niti-PDF-Password.
+        has_pw = bool(request.headers.get("x-niti-pdf-password"))
+        ctx.services.audit.append(
+            "document.upload",
+            f"client={cid} doc_type={doc_type} sha256={digest[:16]} encrypted_hint={has_pw}",
+        )
+        return record.model_dump(mode="json")
+
+    @app.get("/clients/{client_id}/documents")
+    async def list_client_documents(client_id: str) -> list[dict[str, Any]]:
+        from niti.tools.wiring import validate_client_id
+
+        try:
+            cid = validate_client_id(client_id)
+        except ValueError as err:
+            raise HTTPException(422, str(err)) from err
+        if ctx.services.clients is None:
+            return []
+        return [d.model_dump(mode="json") for d in ctx.services.clients.list_documents(cid)]
+
+    @app.get("/clients/{client_id}/workbook")
+    async def download_client_workbook(client_id: str) -> FileResponse:
+        from niti.tools.wiring import validate_client_id
+
+        try:
+            cid = validate_client_id(client_id)
+        except ValueError as err:
+            raise HTTPException(422, str(err)) from err
+        path = ctx.services.excel_out_dir / f"{cid}_computation.xlsx"
+        if not path.is_file():
+            raise HTTPException(404, f"No computation workbook built for {cid}")
+        return FileResponse(path, filename=path.name)
 
     @app.get("/outbox")
     async def outbox() -> dict[str, int]:
         return ctx.services.outbox.counts()
 
     @app.post("/outbox/flush")
-    async def outbox_flush() -> dict[str, Any]:
+    async def outbox_flush(request: Request) -> dict[str, Any]:
+        _require_approval_token(request, "outbox.flush")
         report = await flush_outbox(ctx.services.outbox, ctx.smtp, ctx.connectivity)
         return report.model_dump()
 
@@ -299,6 +597,8 @@ def create_app(ctx: AppContext) -> FastAPI:
         counts = ctx.services.outbox.counts()
         return {
             "online": online,
+            "network_mode": "outbound_permitted" if online else "air_gapped",
+            "outbound_permitted": online,
             "outbox_pending": counts["approved"] + counts["draft"],
             "model": ctx.model_name,
         }
@@ -313,6 +613,10 @@ def create_app(ctx: AppContext) -> FastAPI:
         await websocket.send_json({"kind": "hello"})
         try:
             request = await websocket.receive_json()
+            token = request.get("token") or websocket.query_params.get("token")
+            if not auth.verify_session(str(token) if token else None):
+                await websocket.close(code=1008)
+                return
             job_id = str(request.get("job_id", ""))
             if job_id not in jobs:
                 await websocket.close(code=1008)
@@ -359,11 +663,12 @@ def build_default_app() -> FastAPI:
         ),
         gate=AsyncApprovalGate(),
         smtp=SmtpSenderImpl(),
-        connectivity=_real_connectivity,
+        connectivity=passive_connectivity,
         hardware=_real_hardware,
         catalog=__import__("niti.llm.models", fromlist=["load_catalog"]).load_catalog(
             config_dir() / "models.yaml"
         ),
+        auth=SessionAuthManager.from_default_path(data_local / "auth.json"),
     )
     app = create_app(ctx)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
@@ -438,6 +743,7 @@ def build_default_app() -> FastAPI:
                 step=1,
                 title=row["field"],
                 detail=f"Difference: ₹{row['difference']:,}. {row['likely_reason']}",
+                provenance="deterministic_math",
             )
             for row in mismatches
         ] + [
@@ -446,6 +752,7 @@ def build_default_app() -> FastAPI:
                 step=2,
                 title="Draft workbook ready",
                 detail=Path(workbook["workbook_path"]).name,
+                provenance="deterministic_math",
             )
         ]
 
@@ -460,16 +767,6 @@ def build_default_app() -> FastAPI:
     if dist.is_dir():
         app.mount("/", StaticFiles(directory=dist, html=True), name="desktop")
     return app
-
-
-async def _real_connectivity() -> bool:
-    import socket
-
-    try:
-        with await asyncio.to_thread(socket.create_connection, ("1.1.1.1", 53), 1.5):
-            return True
-    except OSError:
-        return False
 
 
 def _real_hardware() -> HardwareInfo:

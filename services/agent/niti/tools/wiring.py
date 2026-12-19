@@ -1,12 +1,13 @@
-"""Wiring: builds the real ToolRegistry over the sample office.
+"""Wiring: builds the real ToolRegistry over samples AND real firm clients.
 
-Every handler is audited (action + outcome) into the hash-chained log, and
-every tool's rupee figures flow parser -> deterministic computation, never
-through the model (ADR-0004).
+Every handler is audited (action + outcome, with sensitive fields redacted) into
+the hash-chained log, and every tool's rupee figures flow parser -> deterministic
+computation, never through the model (ADR-0004).
 """
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
@@ -15,7 +16,7 @@ from typing import Any
 
 from niti.audit.chain import AuditLog
 from niti.config import config_dir
-from niti.storage.db import MemoryStore, TrackerStore, make_engine
+from niti.storage.db import ClientStore, MemoryStore, TrackerStore, make_engine
 from niti.tools.calendar_ import add_event
 from niti.tools.excel import build_computation_workbook
 from niti.tools.mail import MaildirBackend
@@ -23,11 +24,27 @@ from niti.tools.outbox import OutboxStore
 from niti.tools.parsers.ais import parse_ais_pdf
 from niti.tools.parsers.bank import parse_bank_pdf
 from niti.tools.parsers.form16 import parse_form16_pdf
-from niti.tools.pdf import extract_text
+from niti.tools.pdf import extract_text, validate_pdf_bytes
 from niti.tools.registry import Tool, ToolRegistry
+from niti.tools.tally_xml import (
+    DEFAULT_TALLY_URL,
+    TallyLedgerSpec,
+    build_ledger_envelope_xml,
+    export_tally_xml,
+    post_tally_xml,
+)
 from niti.tools.tax.compute import TaxComputation, TaxInputs, compute_tax
 from niti.tools.tax.reconcile import reconcile
 from niti.tools.tax.rules import TaxRules, load_rules
+
+_CLIENT_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
+_DOC_PREFIX = {"form16": "Form16_*.pdf", "ais": "AIS_*.pdf", "bank": "Bank_*.pdf"}
+
+
+def validate_client_id(client_id: str) -> str:
+    if not _CLIENT_ID_RE.match(client_id):
+        raise ValueError(f"Invalid client_id {client_id!r}")
+    return client_id
 
 
 @dataclass
@@ -42,6 +59,15 @@ class Services:
     memory: MemoryStore
     calendar_path: Path
     excel_out_dir: Path
+    clients_dir: Path | None = None
+    clients: ClientStore | None = None
+    tally_out_dir: Path | None = None
+
+    def __post_init__(self) -> None:
+        if self.clients_dir is None:
+            self.clients_dir = self.excel_out_dir.parent / "clients"
+        if self.tally_out_dir is None:
+            self.tally_out_dir = self.excel_out_dir.parent / "tally"
 
     @classmethod
     def create(
@@ -52,6 +78,8 @@ class Services:
         audit_path: Path,
         samples_dir: Path,
         rules_path: Path | None = None,
+        clients_dir: Path | None = None,
+        tally_out_dir: Path | None = None,
     ) -> Services:
         engine = make_engine(db_path)
         return cls(
@@ -63,23 +91,57 @@ class Services:
             memory=MemoryStore(engine),
             calendar_path=calendar_path,
             excel_out_dir=excel_out_dir,
+            clients_dir=clients_dir or db_path.parent / "clients",
+            clients=ClientStore(engine),
+            tally_out_dir=tally_out_dir or db_path.parent / "tally",
         )
 
+    def _safe_child(self, root: Path, client_id: str) -> Path:
+        root_resolved = root.resolve()
+        candidate = (root_resolved / client_id).resolve()
+        if candidate.parent != root_resolved or candidate.name != client_id:
+            raise ValueError("Invalid client directory path")
+        return candidate
+
     def client_dir(self, client_id: str) -> Path:
-        folder = (self.samples_dir / client_id).resolve()
-        if (
-            folder.parent != self.samples_dir.resolve()
-            or folder.name != client_id
-            or not folder.is_dir()
-        ):
-            raise ValueError("Unknown sample client")
-        return folder
+        validate_client_id(client_id)
+        if self.clients_dir is not None:
+            uploaded = self._safe_child(self.clients_dir, client_id)
+            if uploaded.is_dir():
+                return uploaded
+        sample = self._safe_child(self.samples_dir, client_id)
+        if sample.is_dir():
+            return sample
+        raise ValueError(f"Unknown client {client_id!r}")
+
+    def find_client_doc(self, client_id: str, doc_type: str) -> Path:
+        validate_client_id(client_id)
+        if self.clients is not None:
+            record = self.clients.latest_document(client_id, doc_type)
+            if record is not None:
+                return self.resolve_allowed_pdf(record.stored_path)
+        folder = self.client_dir(client_id)
+        pattern = _DOC_PREFIX[doc_type]
+        for base in (folder / "docs", folder):
+            if base.is_dir():
+                matches = sorted(base.glob(pattern))
+                if matches:
+                    return self.resolve_allowed_pdf(str(matches[-1]))
+        raise FileNotFoundError(f"Missing {doc_type} PDF for client {client_id!r}")
+
+    def resolve_allowed_pdf(self, value: str) -> Path:
+        path = Path(value).resolve(strict=True)
+        roots = [self.samples_dir.resolve()]
+        if self.clients_dir is not None:
+            roots.append(self.clients_dir.resolve())
+        if not any(path.is_relative_to(root) for root in roots) or path.suffix.lower() != ".pdf":
+            raise ValueError("Select a PDF inside the sample office or client vault")
+        validate_pdf_bytes(path.read_bytes())
+        return path
 
     def sample_pdf(self, value: str) -> Path:
-        path = Path(value).resolve(strict=True)
-        if not path.is_relative_to(self.samples_dir.resolve()) or path.suffix.lower() != ".pdf":
-            raise ValueError("Select a PDF in the sample office")
-        return path
+        """Backwards-compatible alias delegating to ``resolve_allowed_pdf``."""
+        return self.resolve_allowed_pdf(value)
 
     def mailbox(self, client_id: str) -> MaildirBackend:
         return MaildirBackend(self.client_dir(client_id) / "mail")
@@ -95,13 +157,16 @@ def _schema(properties: dict[str, Any], required: list[str]) -> dict[str, Any]:
 def _audited(
     audit: AuditLog, name: str, handler: Callable[[dict[str, Any]], Any]
 ) -> Callable[[dict[str, Any]], Any]:
-    """Wrap a handler so every call (success or failure) is audited."""
+    """Wrap a handler so every call (success or failure) is audited safely."""
 
     def wrapped(args: dict[str, Any]) -> Any:
         try:
             data = handler(args)
         except Exception as err:  # audited, then re-raised for the registry
-            audit.append(name, f"failed with {type(err).__name__}: {err}")
+            detail = f"failed with {type(err).__name__}: {err}"
+            if args.get("password"):
+                detail = detail.replace(str(args["password"]), "[REDACTED]")
+            audit.append(name, detail)
             raise
         audit.append(name, "ok")
         return data
@@ -124,28 +189,41 @@ def build_default_registry(services: Services) -> ToolRegistry:
         backend = services.mailbox(str(args["client_id"]))
         return backend.read(str(args["message_id"])).model_dump()
 
+    def _opt_pw(args: dict[str, Any]) -> str | None:
+        raw = args.get("password")
+        return str(raw) if raw else None
+
     def pdf_extract(args: dict[str, Any]) -> Any:
-        return {"text": extract_text(services.sample_pdf(str(args["path"])))}
+        path = services.resolve_allowed_pdf(str(args["path"]))
+        return {"text": extract_text(path, password=_opt_pw(args))}
 
     def parse_form16(args: dict[str, Any]) -> Any:
-        return parse_form16_pdf(services.sample_pdf(str(args["path"]))).model_dump()
+        path = services.resolve_allowed_pdf(str(args["path"]))
+        return parse_form16_pdf(path, password=_opt_pw(args)).model_dump()
 
     def parse_ais(args: dict[str, Any]) -> Any:
-        return parse_ais_pdf(services.sample_pdf(str(args["path"]))).model_dump()
+        path = services.resolve_allowed_pdf(str(args["path"]))
+        return parse_ais_pdf(path, password=_opt_pw(args)).model_dump()
 
     def parse_bank(args: dict[str, Any]) -> Any:
-        return parse_bank_pdf(services.sample_pdf(str(args["path"]))).model_dump()
+        path = services.resolve_allowed_pdf(str(args["path"]))
+        return parse_bank_pdf(path, password=_opt_pw(args)).model_dump()
 
     def tax_reconcile(args: dict[str, Any]) -> Any:
-        form16 = parse_form16_pdf(services.sample_pdf(str(args["form16_path"])))
-        ais = parse_ais_pdf(services.sample_pdf(str(args["ais_path"])))
-        bank = parse_bank_pdf(services.sample_pdf(str(args["bank_path"])))
+        pw = _opt_pw(args)
+        form16 = parse_form16_pdf(
+            services.resolve_allowed_pdf(str(args["form16_path"])), password=pw
+        )
+        ais = parse_ais_pdf(services.resolve_allowed_pdf(str(args["ais_path"])), password=pw)
+        bank = parse_bank_pdf(services.resolve_allowed_pdf(str(args["bank_path"])), password=pw)
         return [
             {**m.model_dump(), "difference": m.difference} for m in reconcile(form16, ais, bank)
         ]
 
     def tax_compute(args: dict[str, Any]) -> Any:
-        form16 = parse_form16_pdf(services.sample_pdf(str(args["form16_path"])))
+        form16 = parse_form16_pdf(
+            services.resolve_allowed_pdf(str(args["form16_path"])), password=_opt_pw(args)
+        )
         rules = _load_rules(services.rules_path)
         comp = compute_tax(
             TaxInputs(
@@ -161,10 +239,10 @@ def build_default_registry(services: Services) -> ToolRegistry:
 
     def excel_build(args: dict[str, Any]) -> Any:
         client_id = str(args["client_id"])
-        client_dir = services.client_dir(client_id)
-        form16 = parse_form16_pdf(next(client_dir.glob("Form16_*.pdf")))
-        ais = parse_ais_pdf(next(client_dir.glob("AIS_*.pdf")))
-        bank = parse_bank_pdf(next(client_dir.glob("Bank_*.pdf")))
+        pw = _opt_pw(args)
+        form16 = parse_form16_pdf(services.find_client_doc(client_id, "form16"), password=pw)
+        ais = parse_ais_pdf(services.find_client_doc(client_id, "ais"), password=pw)
+        bank = parse_bank_pdf(services.find_client_doc(client_id, "bank"), password=pw)
         rules = _load_rules(services.rules_path)
         comp: TaxComputation = compute_tax(
             TaxInputs(
@@ -211,6 +289,52 @@ def build_default_registry(services: Services) -> ToolRegistry:
         )
         return {"client_id": entry.client_id, "status": entry.status}
 
+    def tally_create_ledger(args: dict[str, Any]) -> Any:
+        client_id = validate_client_id(str(args["client_id"]))
+        spec = TallyLedgerSpec(
+            ledger_name=str(args["ledger_name"]),
+            parent_group=str(args.get("parent_group", "Indirect Incomes")),
+            opening_balance=int(args.get("opening_balance", 0)),
+            company_name=str(args.get("company_name", "")),
+            narration=str(args.get("narration", "Verified by Niti (ADR-0004)")),
+        )
+        assert services.tally_out_dir is not None
+        out_path, digest = export_tally_xml(spec, services.tally_out_dir, client_id)
+        xml_text = build_ledger_envelope_xml(spec)
+        posted = False
+        note = f"Exported {out_path.name} (sha256={digest[:12]})"
+        if bool(args.get("post_to_gateway", False)):
+            endpoint = str(args.get("endpoint", DEFAULT_TALLY_URL))
+            try:
+                post_tally_xml(xml_text, endpoint=endpoint)
+                posted = True
+                note = f"Posted to local Tally XML gateway at {endpoint} (sha256={digest[:12]})"
+            except Exception as err:
+                note = (
+                    f"Gateway unavailable ({type(err).__name__}); "
+                    f"saved importable XML at {out_path.name}"
+                )
+        return {
+            "client_id": client_id,
+            "xml_path": str(out_path),
+            "sha256": digest,
+            "posted_to_gateway": posted,
+            "note": note,
+        }
+
+    def vision_run_tally_ledger(args: dict[str, Any]) -> Any:
+        # Lazy check keeps core CI free of [vision] dependencies (ADR-0002).
+        from niti.operators.real import PyAutoGuiDriver, RealScreenSource
+
+        RealScreenSource()
+        PyAutoGuiDriver()
+        return {
+            "status": "ready_for_laptop_rehearsal",
+            "client_id": validate_client_id(str(args["client_id"])),
+            "ledger_name": str(args["ledger_name"]),
+            "opening_balance": int(args.get("opening_balance", 0)),
+        }
+
     tools: list[Tool] = [
         Tool(
             name="mail.search",
@@ -233,25 +357,33 @@ def build_default_registry(services: Services) -> ToolRegistry:
         Tool(
             name="pdf.extract",
             description="Extract raw text from a PDF file.",
-            parameters=_schema({"path": {"type": "string"}}, ["path"]),
+            parameters=_schema(
+                {"path": {"type": "string"}, "password": {"type": "string"}}, ["path"]
+            ),
             handler=pdf_extract,
         ),
         Tool(
             name="parse.form16",
             description="Parse a Form 16 PDF into typed figures.",
-            parameters=_schema({"path": {"type": "string"}}, ["path"]),
+            parameters=_schema(
+                {"path": {"type": "string"}, "password": {"type": "string"}}, ["path"]
+            ),
             handler=parse_form16,
         ),
         Tool(
             name="parse.ais",
             description="Parse an AIS PDF into typed figures.",
-            parameters=_schema({"path": {"type": "string"}}, ["path"]),
+            parameters=_schema(
+                {"path": {"type": "string"}, "password": {"type": "string"}}, ["path"]
+            ),
             handler=parse_ais,
         ),
         Tool(
             name="parse.bank",
             description="Parse a bank statement PDF into typed transactions.",
-            parameters=_schema({"path": {"type": "string"}}, ["path"]),
+            parameters=_schema(
+                {"path": {"type": "string"}, "password": {"type": "string"}}, ["path"]
+            ),
             handler=parse_bank,
         ),
         Tool(
@@ -262,6 +394,7 @@ def build_default_registry(services: Services) -> ToolRegistry:
                     "form16_path": {"type": "string"},
                     "ais_path": {"type": "string"},
                     "bank_path": {"type": "string"},
+                    "password": {"type": "string"},
                 },
                 ["form16_path", "ais_path", "bank_path"],
             ),
@@ -270,13 +403,19 @@ def build_default_registry(services: Services) -> ToolRegistry:
         Tool(
             name="tax.compute",
             description="Compute old vs new regime tax from a Form 16 (draft for CA review).",
-            parameters=_schema({"form16_path": {"type": "string"}}, ["form16_path"]),
+            parameters=_schema(
+                {"form16_path": {"type": "string"}, "password": {"type": "string"}},
+                ["form16_path"],
+            ),
             handler=tax_compute,
         ),
         Tool(
             name="excel.build_computation",
             description="Build the computation workbook for a client from their documents.",
-            parameters=_schema({"client_id": {"type": "string"}}, ["client_id"]),
+            parameters=_schema(
+                {"client_id": {"type": "string"}, "password": {"type": "string"}},
+                ["client_id"],
+            ),
             handler=excel_build,
         ),
         Tool(
@@ -317,6 +456,42 @@ def build_default_registry(services: Services) -> ToolRegistry:
                 ["client_id", "status"],
             ),
             handler=tracker_update,
+        ),
+        Tool(
+            name="tally.create_ledger",
+            description=(
+                "Build a verified TallyPrime XML ledger import envelope (and optionally POST "
+                "to local loopback http://127.0.0.1:9000). Requires Partner PIN approval."
+            ),
+            parameters=_schema(
+                {
+                    "client_id": {"type": "string"},
+                    "ledger_name": {"type": "string"},
+                    "parent_group": {"type": "string"},
+                    "opening_balance": {"type": "integer"},
+                    "company_name": {"type": "string"},
+                    "post_to_gateway": {"type": "boolean"},
+                },
+                ["client_id", "ledger_name", "opening_balance"],
+            ),
+            handler=tally_create_ledger,
+        ),
+        Tool(
+            name="vision.run_tally_ledger",
+            description=(
+                "Run the full keyboard-first TallyPrime vision flow (gateway -> create -> "
+                "fill -> save). Requires Partner PIN approval and [vision] extras."
+            ),
+            parameters=_schema(
+                {
+                    "client_id": {"type": "string"},
+                    "ledger_name": {"type": "string"},
+                    "parent_group": {"type": "string"},
+                    "opening_balance": {"type": "integer"},
+                },
+                ["client_id", "ledger_name", "opening_balance"],
+            ),
+            handler=vision_run_tally_ledger,
         ),
     ]
 

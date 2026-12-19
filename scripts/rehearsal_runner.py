@@ -73,16 +73,16 @@ async def rehearse_real(run_id: int, *, navigation_only: bool = False) -> tuple[
         print("install with: pip install -e '.[vision]' on the demo laptop")
         return False, 0.0
 
-    from niti.operators.vision import ScriptedFlow, SubGoal, VisionDeps, run_flow
+    from niti.operators.tally_flow import TallyLedgerPayload, build_tally_ledger_flow
+    from niti.operators.vision import VisionDeps, run_flow
 
-    flow = ScriptedFlow(
-        name="tally-create-ledger",
-        subgoals=[
-            SubGoal(name="gateway", instruction="Reach the Gateway of Tally", checkpoint_id="gateway"),
-            SubGoal(name="create-ledger", instruction="Open Ledger Creation using the keyboard. Inspect the current screen and return one action. At Gateway of Tally with Create highlighted, use hotkey with text enter. In List of Masters with Group highlighted and Ledger directly below, use hotkey with text down. With Ledger highlighted, use hotkey with text enter. When the Ledger Creation form is visible, return done.", checkpoint_id="ledger-form"),
-            SubGoal(name="fill-save", instruction="Fill name=Sharma, group=Sundry Debtors, save", checkpoint_id="ledger-list"),
-        ],
+    payload = TallyLedgerPayload(
+        client_id="client_01",
+        ledger_name="Sharma",
+        parent_group="Sundry Debtors",
+        opening_balance=14_200,
     )
+    flow = build_tally_ledger_flow(payload)
     if navigation_only:
         flow = flow.model_copy(update={"subgoals": flow.subgoals[:2]})
     client = OllamaClient("http://localhost:11434")

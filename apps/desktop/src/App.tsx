@@ -3,6 +3,7 @@ import { AnimatePresence, LayoutGroup, motion } from "motion/react";
 import { useCallback, useEffect, useState } from "react";
 import type {
   AuditInfo,
+  AuthStatus,
   PendingApproval,
   Recommendation,
   StatusInfo,
@@ -138,8 +139,10 @@ export default function App() {
   );
   const [events, setEvents] = useState<StepEvent[]>([]);
   const [approvals, setApprovals] = useState<PendingApproval[]>([]);
+  const [authStatus, setAuthStatus] = useState<AuthStatus | null>(null);
   const [audit, setAudit] = useState<AuditInfo | null>(null);
   const [tracker, setTracker] = useState<TrackerRow[]>([]);
+  const [activeClientId, setActiveClientId] = useState<string>("client_01");
   const [tab, setTab] = useState<Tab>("feed");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
@@ -188,9 +191,10 @@ export default function App() {
   });
 
   const refreshSidecars = useCallback(async () => {
-    const [statusRes, approvalsRes, auditRes, clientsRes] =
+    const [statusRes, authRes, approvalsRes, auditRes, clientsRes] =
       await Promise.allSettled([
         api.status(),
+        api.authStatus(),
         api.approvals(),
         api.audit(),
         api.clients(),
@@ -200,6 +204,9 @@ export default function App() {
       setStatus(statusRes.value);
     } else {
       setStatus(null);
+    }
+    if (authRes.status === "fulfilled") {
+      setAuthStatus(authRes.value);
     }
     if (approvalsRes.status === "fulfilled") {
       setApprovals(approvalsRes.value);
@@ -253,32 +260,13 @@ export default function App() {
     setTab("feed");
     setTallyIsError(false);
     setTallyOpening(true);
-    setTallyMessage("Switch to Tally now. Navigation starts in 5 seconds.");
+    setTallyMessage("Queuing verified Tally ledger request for Partner PIN approval…");
 
     try {
-      const response = await fetch(
-        "http://127.0.0.1:8642/tally/open-ledger-form",
-        { method: "POST" },
-      );
-
-      const result = await response.json().catch(() => null);
-
-      if (!response.ok) {
-        const detail =
-          typeof result?.detail === "string"
-            ? result.detail
-            : `Tally navigation failed (${response.status}). Ensure the local Tally window is open.`;
-        throw new Error(detail);
-      }
-
-      if (typeof result?.message !== "string") {
-        throw new Error(
-          "Niti returned an unexpected response. Check the local Tally window.",
-        );
-      }
-
+      const result = await api.openTallyLedgerForm();
       setTallyIsError(false);
       setTallyMessage(result.message);
+      await refreshSidecars();
     } catch (error) {
       setTallyIsError(true);
       setTallyMessage(
@@ -289,7 +277,7 @@ export default function App() {
     } finally {
       setTallyOpening(false);
     }
-  }, [controlsBusy]);
+  }, [controlsBusy, refreshSidecars]);
 
   const startJob = useCallback(
     async (instruction: string) => {
@@ -300,7 +288,7 @@ export default function App() {
       setTab("feed");
 
       try {
-        const { job_id } = await api.command(instruction, "client_01");
+        const { job_id } = await api.command(instruction, activeClientId);
         const stop = connectJobEvents(
           job_id,
           (event) => setEvents((prev) => [...prev, event]),
@@ -315,16 +303,50 @@ export default function App() {
         setBusy(false);
       }
     },
-    [refreshSidecars],
+    [activeClientId, refreshSidecars],
   );
 
   const resolveApproval = useCallback(
-    async (id: string, decision: "approve" | "edit" | "reject") => {
-      await api.resolveApproval(id, decision);
-      setApprovals(await api.approvals());
+    async (
+      id: string,
+      decision: "approve" | "edit" | "reject",
+      payloadSha256?: string,
+    ) => {
+      try {
+        await api.resolveApproval(id, decision, undefined, payloadSha256);
+        setApprovals(await api.approvals());
+        setAudit(await api.audit());
+      } catch (err) {
+        setNotice(
+          err instanceof Error
+            ? err.message
+            : "Approval authorization failed. Unlock Partner PIN first.",
+        );
+      }
     },
     [],
   );
+
+  const handleSetupPin = useCallback(
+    async (pin: string) => {
+      await api.setupPin(pin);
+      setAuthStatus(await api.authStatus());
+    },
+    [],
+  );
+
+  const handleUnlockPin = useCallback(
+    async (pin: string) => {
+      await api.unlockPartner(pin);
+      setAuthStatus(await api.authStatus());
+    },
+    [],
+  );
+
+  const handleLockPin = useCallback(async () => {
+    await api.lockPartner();
+    setAuthStatus(await api.authStatus());
+  }, []);
 
   const shortTitle =
     tab === "feed"
@@ -369,7 +391,7 @@ export default function App() {
                     busy: controlsBusy,
                     tallyOpening,
                     workbookReady: workbook,
-                    workbookHref: "http://127.0.0.1:8642/sample-workbook",
+                    workbookHref: api.sampleWorkbookUrl(),
                     onRunSample: () => void runSample(),
                     onOpenTally: () => void openTallyLedger(),
                   }}
@@ -585,7 +607,7 @@ export default function App() {
                         <div className="flex shrink-0 items-center gap-2">
                           {workbook ? (
                             <a
-                              href="http://127.0.0.1:8642/sample-workbook"
+                              href={api.sampleWorkbookUrl()}
                               className="inline-flex h-[34px] items-center gap-2 rounded-[var(--radius-md)] border border-[var(--niti-btn-secondary-border)] bg-[var(--niti-btn-secondary-bg)] px-3.5 text-[13px] font-medium text-[var(--niti-text-primary)] shadow-[var(--niti-specular-top)] transition-colors hover:bg-[var(--niti-btn-secondary-hover)]"
                             >
                               <Download
@@ -692,8 +714,12 @@ export default function App() {
                   {tab === "approvals" ? (
                     <Approvals
                       items={approvals}
-                      onResolve={(id, decision) =>
-                        void resolveApproval(id, decision)
+                      authStatus={authStatus}
+                      onSetupPin={handleSetupPin}
+                      onUnlock={handleUnlockPin}
+                      onLock={handleLockPin}
+                      onResolve={(id, decision, payloadSha256) =>
+                        void resolveApproval(id, decision, payloadSha256)
                       }
                       onReturnToWorkbench={() => setTab("feed")}
                       onRunSample={() => void runSample()}
@@ -704,6 +730,16 @@ export default function App() {
                     <Clients
                       rows={tracker}
                       onRunSample={() => void runSample()}
+                      onSelectActiveClient={setActiveClientId}
+                      onCreateClient={async (clientId, displayName, pan) => {
+                        await api.createClient(clientId, displayName, pan);
+                        setActiveClientId(clientId);
+                        await refreshSidecars();
+                      }}
+                      onUploadPdf={async (clientId, docType, file, password) => {
+                        await api.uploadClientDocument(clientId, docType, file, password);
+                        await refreshSidecars();
+                      }}
                       onInspectCommand={(instruction) =>
                         void startJob(instruction)
                       }
