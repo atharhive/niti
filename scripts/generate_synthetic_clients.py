@@ -50,7 +50,7 @@ def generate_client(gt: GroundTruth, out_dir: Path) -> dict[str, object]:
         "name": gt.client.name,
         "pan": gt.client.pan,
         "planted_mismatches": [pm.field for pm in gt.planted_mismatches],
-        "truth": str(truth_path.relative_to(out_dir)),
+        "truth": truth_path.relative_to(out_dir).as_posix(),
         "files": [p.name for p in (form16_path, bank_path, ais_path)],
     }
 

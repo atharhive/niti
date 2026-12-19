@@ -38,6 +38,7 @@ class TestLinuxDetection:
         hw = detect_hardware(
             exec_cmd=_runner({"nvidia-smi": ExecResult(stdout="NVIDIA RTX 2050, 4096 MiB")}),
             read_text=_meminfo_reader("MemTotal:       16384000 kB\n"),
+            platform="linux",
         )
         assert hw.gpu_vendor == "nvidia"
         assert hw.gpu_model == "NVIDIA RTX 2050"
@@ -49,6 +50,7 @@ class TestLinuxDetection:
         hw = detect_hardware(
             exec_cmd=_runner({"nvidia-smi": FileNotFoundError("no nvidia-smi")}),
             read_text=_meminfo_reader("MemTotal:       16384000 kB\n"),
+            platform="linux",
         )
         assert hw.gpu_vendor is None
         assert hw.vram_gb is None
@@ -58,6 +60,7 @@ class TestLinuxDetection:
         hw = detect_hardware(
             exec_cmd=_runner({"nvidia-smi": ExecResult(stdout="NVIDIA RTX 4060, 8188 MiB")}),
             read_text=_meminfo_reader("MemTotal:       32768000 kB\n"),
+            platform="linux",
         )
         assert hw.vram_gb == 8.0
 
@@ -93,7 +96,7 @@ class TestUnknownEnvironment:
 
 
 def test_real_detection_on_this_vps() -> None:
-    """Smoke: the real path must run here (no GPU) and never raise."""
+    """Smoke: the real path must run on any host (CPU or GPU) and never raise."""
     hw = detect_hardware()
     assert hw.os in {"linux", "macos", "windows"}
-    assert hw.gpu_vendor is None  # this VPS has no GPU
+    assert hw.gpu_vendor in {None, "nvidia", "amd", "apple", "intel"}
