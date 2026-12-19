@@ -27,6 +27,9 @@ rules:
   - tool: "vision"
     action: "*"
     class: needs_approval     # every vision-mode action that touches the screen
+  - tool: "tally"
+    action: "*"
+    class: needs_approval     # every Tally XML/ledger mutation requires Partner PIN sign-off
   - tool: "mail"
     action: "*"
     class: auto               # reading local mail is harmless

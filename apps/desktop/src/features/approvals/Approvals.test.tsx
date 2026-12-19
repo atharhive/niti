@@ -29,4 +29,26 @@ describe("Approvals", () => {
     render(<Approvals items={[]} onResolve={() => {}} />);
     expect(screen.getByText(/Nothing waiting/)).toBeDefined();
   });
+
+  it("blocks approval actions until Partner PIN is unlocked", () => {
+    const onResolve = vi.fn();
+    render(
+      <Approvals
+        items={[item]}
+        onResolve={onResolve}
+        authStatus={{
+          pin_configured: true,
+          unlocked: false,
+          approval_expires_at: null,
+        }}
+      />,
+    );
+    expect(screen.getByText(/Unlock Partner Desk with PIN/)).toBeDefined();
+    const approveBtn = screen.getByRole("button", {
+      name: "Approve and queue",
+    }) as HTMLButtonElement;
+    expect(approveBtn.disabled).toBe(true);
+    fireEvent.click(approveBtn);
+    expect(onResolve).not.toHaveBeenCalled();
+  });
 });

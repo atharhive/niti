@@ -7,6 +7,8 @@ Outputs are labelled draft-for-CA-review (ADR-0003).
 
 from __future__ import annotations
 
+from decimal import ROUND_HALF_UP, Decimal
+
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
@@ -142,7 +144,13 @@ def test_total_is_pre_tax_plus_4pct_cess(rules, gross, allowances, perquisites, 
         rules,
     )
     for regime in (comp.new, comp.old):
-        assert regime.total_tax == regime.tax_before_cess + round(regime.tax_before_cess * 0.04)
+        expected_cess = int(
+            (Decimal(regime.tax_before_cess) * Decimal("0.04")).quantize(
+                Decimal("1"), rounding=ROUND_HALF_UP
+            )
+        )
+        assert regime.total_tax == regime.tax_before_cess + expected_cess
+        assert regime.tax_payable_288b % 10 == 0
 
 
 @given(

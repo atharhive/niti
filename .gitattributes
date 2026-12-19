@@ -1,0 +1,9 @@
+# Preserve binary files across Windows/Linux checkouts (prevents PDF xref corruption)
+*.pdf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.xlsx binary
+*.bin binary
+*.onnx binary
+*.niti text eol=lf

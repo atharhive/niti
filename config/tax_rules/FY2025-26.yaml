@@ -4,7 +4,9 @@
 # Niti's `tax.compute` reads THIS file — never hard-codes numbers — and every
 # output it produces is labelled "Draft for CA review".
 #
-# Convention: all amounts in whole rupees. "L" = 1,00,000.
+# Convention: all rupee amounts are whole ints ("L" = 1,00,000). All fractional
+# rates MUST be quoted strings so PyYAML never introduces binary IEEE-754 floats
+# before Pydantic parses them into exact ``decimal.Decimal`` values.
 
 meta:
   assessment_year: "2026-27"
@@ -17,38 +19,38 @@ meta:
     - "Finance Act (No. 2) 2025 — revised new-regime slabs"
 
 cess:
-  health_education: 0.04        # 4% on (tax + surcharge)
+  health_education: "0.04"      # 4% on (tax + surcharge)
 
 surcharge:
   # applied on income tax when total income exceeds:
   thresholds:
     - above: 5000000            # > ₹50 L
-      rate: 0.10
+      rate: "0.10"
     - above: 10000000           # > ₹1 cr
-      rate: 0.15
+      rate: "0.15"
     - above: 20000000           # > ₹2 cr
-      rate: 0.25
+      rate: "0.25"
     - above: 50000000           # > ₹5 cr
-      rate: 0.37
-  max_rate_new_regime: 0.25     # 115BAC(1A) caps surcharge at 25%
+      rate: "0.37"
+  max_rate_new_regime: "0.25"   # 115BAC(1A) caps surcharge at 25%
 
 regimes:
   new:
     slabs:
       - up_to: 400000
-        rate: 0.0
+        rate: "0.0"
       - up_to: 800000
-        rate: 0.05
+        rate: "0.05"
       - up_to: 1200000
-        rate: 0.10
+        rate: "0.10"
       - up_to: 1600000
-        rate: 0.15
+        rate: "0.15"
       - up_to: 2000000
-        rate: 0.20
+        rate: "0.20"
       - up_to: 2400000
-        rate: 0.25
+        rate: "0.25"
       - up_to: null              # no upper bound
-        rate: 0.30
+        rate: "0.30"
     standard_deduction_salaried: 75000
     rebate_87a:
       income_limit: 1200000      # total income up to ₹12 L
@@ -64,13 +66,13 @@ regimes:
   old:
     slabs:
       - up_to: 250000
-        rate: 0.0
+        rate: "0.0"
       - up_to: 500000
-        rate: 0.05
+        rate: "0.05"
       - up_to: 1000000
-        rate: 0.20
+        rate: "0.20"
       - up_to: null
-        rate: 0.30
+        rate: "0.30"
     standard_deduction_salaried: 50000
     rebate_87a:
       income_limit: 500000      # total income up to ₹5 L

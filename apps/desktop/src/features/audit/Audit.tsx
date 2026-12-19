@@ -35,11 +35,12 @@ function truncateHash(hash: string): string {
   return `${hash.slice(0, 10)}...${hash.slice(-8)}`;
 }
 
-function isDeterministicAction(action: string): boolean {
+function isDeterministicMathEntry(entry: EntryWithHash): boolean {
+  const failed = entry.detail.trim().toLowerCase().startsWith("failed");
+  if (failed) return false;
   return (
-    action.startsWith("tax.") ||
-    action.startsWith("excel.") ||
-    action.startsWith("pdf.")
+    entry.action.startsWith("tax.") ||
+    entry.action === "excel.build_computation"
   );
 }
 
@@ -195,7 +196,7 @@ export function Audit({
                           <Badge tone="neutral" mono>
                             {entry.action}
                           </Badge>
-                          {isDeterministicAction(entry.action) ? (
+                          {isDeterministicMathEntry(entry) ? (
                             <Badge tone="verified" dot mono>
                               Verified Math
                             </Badge>
@@ -363,8 +364,8 @@ export function Audit({
           </p>
           <ul className="mt-2 flex flex-col gap-1.5 text-[var(--niti-text-secondary)]">
             <li>
-              · Append-only SQLite hash chain verifies every PDF extract, AIS
-              variance check, and Tally entry.
+              · Append-only JSONL hash chain (audit.jsonl) records every PDF
+              extract, AIS variance check, approval decision, and Tally action.
             </li>
             <li>
               · Local evidence trail remains air-gapped on firm hardware with

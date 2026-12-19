@@ -1,6 +1,7 @@
 import { ArrowUpRight, Mic, MicOff, Square, X } from "lucide-react";
 import { motion } from "motion/react";
 import { useRef, useState } from "react";
+import { api } from "../../lib/api";
 import { smoothTransition } from "../../shared/motion";
 import { Button, SpotlightCard } from "../../shared/ui";
 import { cn } from "../../shared/ui/cn";
@@ -75,17 +76,9 @@ export function CommandBar({
         activeStream.getTracks().forEach((track) => track.stop());
         recorder.current = null;
         try {
-          const response = await fetch(
-            "http://127.0.0.1:8642/voice/transcribe",
-            {
-              method: "POST",
-              body: new Blob(chunks, { type: mic.mimeType }),
-            },
+          const { text } = await api.transcribeVoice(
+            new Blob(chunks, { type: mic.mimeType }),
           );
-          if (!response.ok) {
-            throw new Error(`Transcription failed (${response.status})`);
-          }
-          const { text } = await response.json();
           if (!text?.trim()) {
             throw new Error("No speech detected. Try again.");
           }

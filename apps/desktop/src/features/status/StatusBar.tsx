@@ -44,8 +44,12 @@ export function StatusBar({
   }
 
   const hardwareLabel = hardware ? formatHardwareTelemetry(hardware) : null;
-  const offlineLabel =
-    status.outbox_pending > 0
+  const isAirGapped = status.network_mode === "air_gapped";
+  const offlineLabel = isAirGapped
+    ? status.outbox_pending > 0
+      ? `Air-Gapped · Zero Egress · ${status.outbox_pending} in outbox`
+      : "Air-Gapped · Zero Egress"
+    : status.outbox_pending > 0
       ? `Offline · ${status.outbox_pending} in outbox`
       : "Offline";
   const modelText = hardwareLabel
@@ -61,13 +65,23 @@ export function StatusBar({
             "h-1.5 w-1.5 shrink-0 rounded-full",
             status.online
               ? "bg-[var(--niti-verified)]"
-              : "bg-[var(--niti-approval)]",
+              : isAirGapped
+                ? "bg-[var(--niti-verified)]"
+                : "bg-[var(--niti-approval)]",
           )}
         />
         {status.online ? (
-          <span className="text-[var(--niti-text-primary)]">Online</span>
+          <span className="text-[var(--niti-text-primary)]">
+            {status.network_mode === "outbound_permitted" ? "Outbound Relay Ready" : "Online"}
+          </span>
         ) : (
-          <span className="text-[var(--niti-approval-text)]">
+          <span
+            className={
+              isAirGapped
+                ? "text-[var(--niti-verified-text)]"
+                : "text-[var(--niti-approval-text)]"
+            }
+          >
             {offlineLabel}
           </span>
         )}

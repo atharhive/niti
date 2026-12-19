@@ -25,5 +25,12 @@ notes in docs/research/.
   demo can be rehearsed without building Rust.
 - The sidecar binary is packaged with PyInstaller on the laptop only
   (docs/DEMO.md); CI never builds Rust or bundles Python.
-- The template's auth scaffolding (users/JWT/recovery routes) is deliberately
-  dropped — a local-first single-user app has no login.
+- Amended 2026-12-20 (replacing "no login"): local single-firm IPC now uses
+  two-layer authentication (`niti/security/auth.py`):
+  1. Per-session CSPRNG `X-Niti-Session-Token` passed from Tauri `main.rs` to
+     `niti-sidecar` and exposed via `get_session_token` (dev browser mode uses
+     `Origin`-restricted `/auth/bootstrap`). `GET /health` remains open for the
+     startup health gate.
+  2. Salted PBKDF2-HMAC-SHA256 Partner PIN issuing short-lived HMAC
+     `X-Niti-Approval-Token` credentials bound to `payload_sha256` and gate
+     expiry; every resolution and auth failure is appended to `audit.jsonl`.

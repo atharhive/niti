@@ -65,6 +65,7 @@ class VisionDeps:
     kill_switch: KillSwitch = field(default_factory=KillSwitch)
     max_actions: int = 40
     retries: int = 2
+    per_subgoal_max_actions: int = 10
 
 
 async def _emit(bus: EventBus, kind: str, title: str, detail: str) -> None:
@@ -98,6 +99,7 @@ async def run_flow(deps: VisionDeps, flow: ScriptedFlow, *, approved: bool) -> V
     for subgoal in flow.subgoals:
         checkpoint = deps.checkpoints.get(subgoal.checkpoint_id)
         attempts = 0
+        subgoal_actions = 0
 
         while True:
             if deps.kill_switch.is_set():
@@ -156,6 +158,7 @@ async def run_flow(deps: VisionDeps, flow: ScriptedFlow, *, approved: bool) -> V
             x_norm, y_norm = action.x or 0, action.y or 0
             x, y = scale_point(x_norm, y_norm, before.width, before.height)
             actions_taken += 1
+            subgoal_actions += 1
             await _emit(
                 deps.bus,
                 "vision_action",
@@ -185,6 +188,11 @@ async def run_flow(deps: VisionDeps, flow: ScriptedFlow, *, approved: bool) -> V
                 checkpoints_passed += 1
                 await _emit(deps.bus, "vision_checkpoint", subgoal.name, "checkpoint pass")
                 break
+
+            if subgoal.name == "fill-save" and subgoal_actions < deps.per_subgoal_max_actions:
+                # Multi-field forms require several sequential keystrokes before
+                # reaching the final ledger_list checkpoint.
+                continue
 
             attempts += 1
             if attempts > deps.retries:

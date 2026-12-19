@@ -2,9 +2,11 @@ import {
   FileCheck2,
   Mail,
   Play,
+  Plus,
   RefreshCw,
   Search,
   ShieldCheck,
+  Upload,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import {
@@ -24,7 +26,15 @@ export interface TrackerRow {
 export interface ClientsProps {
   rows: TrackerRow[];
   onRunSample?: () => void;
-  onInspectCommand?: (instruction: string) => void;
+  onInspectCommand?: (instruction: string, clientId?: string) => void;
+  onCreateClient?: (clientId: string, displayName: string, pan?: string) => Promise<void>;
+  onUploadPdf?: (
+    clientId: string,
+    docType: "form16" | "ais" | "bank",
+    file: File,
+    password?: string,
+  ) => Promise<void>;
+  onSelectActiveClient?: (clientId: string) => void;
 }
 
 type ClientFilter = "all" | "review" | "discrepancies";
@@ -108,10 +118,20 @@ export function Clients({
   rows,
   onRunSample,
   onInspectCommand,
+  onCreateClient,
+  onUploadPdf,
+  onSelectActiveClient,
 }: ClientsProps) {
   const [filter, setFilter] = useState<ClientFilter>("all");
   const [query, setQuery] = useState("");
   const [selectedClientId, setSelectedClientId] = useState<string | null>(null);
+  const [showCreate, setShowCreate] = useState(false);
+  const [newId, setNewId] = useState("");
+  const [newName, setNewName] = useState("");
+  const [newPan, setNewPan] = useState("");
+  const [uploadDocType, setUploadDocType] = useState<"form16" | "ais" | "bank">("form16");
+  const [uploadPassword, setUploadPassword] = useState("");
+  const [clientNotice, setClientNotice] = useState("");
 
   const reviewCount = useMemo(
     () => rows.filter(isNeedsReview).length,
@@ -260,9 +280,77 @@ export function Clients({
         <div className="font-mono-tabular flex items-center gap-3 text-[10px] text-[var(--niti-text-tertiary)]">
           <span>Deterministic Decimal Checks</span>
           <span aria-hidden="true">·</span>
-          <span>Local Encrypted Ledger</span>
+          <span>Local SHA-256 Sealed Ledger</span>
+          {onCreateClient ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setShowCreate((prev) => !prev)}
+            >
+              <Plus size={12} strokeWidth={1.5} aria-hidden="true" />
+              <span>New Client</span>
+            </Button>
+          ) : null}
         </div>
       </div>
+
+      {showCreate && onCreateClient ? (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!newId.trim() || !newName.trim()) return;
+            void onCreateClient(newId.trim(), newName.trim(), newPan.trim())
+              .then(() => {
+                setSelectedClientId(newId.trim());
+                setClientNotice(`Created client vault for ${newId.trim()}.`);
+                setNewId("");
+                setNewName("");
+                setNewPan("");
+                setShowCreate(false);
+              })
+              .catch((err) => {
+                setClientNotice(
+                  err instanceof Error ? err.message : "Could not create client.",
+                );
+              });
+          }}
+          className="flex flex-wrap items-center gap-2 rounded-[var(--radius-lg)] border border-[var(--niti-hairline-strong)] bg-[var(--niti-surface-elevated)] p-3 text-xs"
+        >
+          <input
+            value={newId}
+            onChange={(e) => setNewId(e.target.value)}
+            placeholder="client_slug (e.g. mehta_2026)"
+            aria-label="New client ID"
+            className="font-mono-tabular h-8 rounded-[var(--radius-sm)] border border-[var(--niti-hairline)] bg-[var(--niti-canvas)] px-2.5 text-xs text-[var(--niti-text-primary)] focus:outline-none"
+          />
+          <input
+            value={newName}
+            onChange={(e) => setNewName(e.target.value)}
+            placeholder="Client name"
+            aria-label="New client name"
+            className="h-8 flex-1 rounded-[var(--radius-sm)] border border-[var(--niti-hairline)] bg-[var(--niti-canvas)] px-2.5 text-xs text-[var(--niti-text-primary)] focus:outline-none"
+          />
+          <input
+            value={newPan}
+            onChange={(e) => setNewPan(e.target.value)}
+            placeholder="PAN (optional)"
+            aria-label="New client PAN"
+            className="font-mono-tabular h-8 w-36 rounded-[var(--radius-sm)] border border-[var(--niti-hairline)] bg-[var(--niti-canvas)] px-2.5 text-xs text-[var(--niti-text-primary)] focus:outline-none"
+          />
+          <Button type="submit" variant="primary" size="sm">
+            Create Vault
+          </Button>
+        </form>
+      ) : null}
+
+      {clientNotice ? (
+        <p
+          role="status"
+          className="rounded-[var(--radius-md)] border border-[var(--niti-hairline-strong)] bg-[var(--niti-surface)] px-3 py-2 text-xs text-[var(--niti-text-secondary)]"
+        >
+          {clientNotice}
+        </p>
+      ) : null}
 
       {/* Symmetrical Split Master-Detail Command Center */}
       <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-[1.35fr_1fr]">
@@ -570,18 +658,76 @@ export function Clients({
                 </div>
               </div>
 
-              <footer className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-[var(--niti-hairline)] bg-[var(--niti-surface)] px-5 py-3">
+              <footer className="mt-auto flex flex-col gap-3 border-t border-[var(--niti-hairline)] bg-[var(--niti-surface)] px-5 py-3">
+                {onUploadPdf ? (
+                  <div className="flex flex-wrap items-center gap-2 rounded-[var(--radius-md)] border border-[var(--niti-hairline)] bg-[var(--niti-canvas)] p-2.5 text-[11px]">
+                    <Upload size={12} strokeWidth={1.5} aria-hidden="true" className="text-[var(--niti-text-tertiary)]" />
+                    <select
+                      aria-label="Document type"
+                      value={uploadDocType}
+                      onChange={(e) =>
+                        setUploadDocType(e.target.value as "form16" | "ais" | "bank")
+                      }
+                      className="font-mono-tabular h-7 rounded-[var(--radius-xs)] border border-[var(--niti-hairline)] bg-[var(--niti-surface)] px-2 text-[11px] text-[var(--niti-text-primary)]"
+                    >
+                      <option value="form16">Form 16</option>
+                      <option value="ais">AIS / 26AS</option>
+                      <option value="bank">Bank Statement</option>
+                    </select>
+                    <input
+                      type="password"
+                      value={uploadPassword}
+                      onChange={(e) => setUploadPassword(e.target.value)}
+                      placeholder="PDF password (if locked)"
+                      aria-label="Optional PDF password"
+                      className="h-7 w-36 rounded-[var(--radius-xs)] border border-[var(--niti-hairline)] bg-[var(--niti-surface)] px-2 text-[11px] text-[var(--niti-text-primary)]"
+                    />
+                    <label className="inline-flex h-7 cursor-pointer items-center rounded-[var(--radius-xs)] border border-[var(--niti-hairline-strong)] bg-[var(--niti-surface-elevated)] px-2.5 text-[11px] font-medium text-[var(--niti-text-primary)] hover:bg-[var(--niti-surface-hover)]">
+                      <span>Upload PDF</span>
+                      <input
+                        type="file"
+                        accept="application/pdf,.pdf"
+                        className="sr-only"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          void onUploadPdf(
+                            activeClient.client_id,
+                            uploadDocType,
+                            file,
+                            uploadPassword,
+                          )
+                            .then(() => {
+                              setClientNotice(
+                                `Uploaded ${file.name} (${uploadDocType}) to ${activeClient.client_id}.`,
+                              );
+                              setUploadPassword("");
+                            })
+                            .catch((err) => {
+                              setClientNotice(
+                                err instanceof Error ? err.message : "PDF upload failed.",
+                              );
+                            });
+                          e.target.value = "";
+                        }}
+                      />
+                    </label>
+                  </div>
+                ) : null}
+
+                <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
                   {onInspectCommand ? (
                     <>
                       <Button
                         variant="primary"
                         size="sm"
-                        onClick={() =>
+                        onClick={() => {
+                          onSelectActiveClient?.(activeClient.client_id);
                           onInspectCommand(
                             `Build the draft computation workbook for ${activeClient.client_id}`,
-                          )
-                        }
+                          );
+                        }}
                       >
                         <FileCheck2
                           size={12}
@@ -593,11 +739,12 @@ export function Clients({
                       <Button
                         variant="secondary"
                         size="sm"
-                        onClick={() =>
+                        onClick={() => {
+                          onSelectActiveClient?.(activeClient.client_id);
                           onInspectCommand(
                             `Re-run Form 16 and AIS reconciliation for ${activeClient.client_id}`,
-                          )
-                        }
+                          );
+                        }}
                       >
                         <RefreshCw
                           size={12}
@@ -609,11 +756,12 @@ export function Clients({
                       <Button
                         variant="secondary"
                         size="sm"
-                        onClick={() =>
+                        onClick={() => {
+                          onSelectActiveClient?.(activeClient.client_id);
                           onInspectCommand(
                             `Draft an approval-gated follow-up email for ${activeClient.client_id}`,
-                          )
-                        }
+                          );
+                        }}
                       >
                         <Mail size={12} strokeWidth={1.5} aria-hidden="true" />
                         <span>Draft Follow-Up Email</span>
@@ -625,6 +773,7 @@ export function Clients({
                       Re-run Reconciliation
                     </Button>
                   ) : null}
+                </div>
                 </div>
               </footer>
             </>

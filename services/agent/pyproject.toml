@@ -40,6 +40,9 @@ dev = [
     "freezegun>=1.5",
     "ruff>=0.5",
     "mypy>=1.10",
+    "types-openpyxl>=3.1.5",
+    "types-pyyaml>=6.0.12",
+    "types-reportlab>=4.1",
 ]
 
 [build-system]

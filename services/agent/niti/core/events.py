@@ -9,12 +9,21 @@ from __future__ import annotations
 import logging
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
 logger = logging.getLogger(__name__)
 
 EventSink = Callable[["StepEvent"], Awaitable[None]]
+
+Provenance = Literal[
+    "deterministic_math",
+    "deterministic_tool",
+    "ai_summary_grounded",
+    "ai_summary_unverified",
+    "system",
+]
 
 # The vocabulary the feed renders with icons and timings.
 EVENT_KINDS = (
@@ -38,6 +47,8 @@ class StepEvent(BaseModel):
     title: str
     detail: str | None = None
     ts: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    provenance: Provenance | None = None
+    ungrounded_figures: list[str] = Field(default_factory=list)
 
 
 class EventBus:

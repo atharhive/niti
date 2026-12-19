@@ -1,7 +1,8 @@
-import type { StepEvent } from "./api";
+import { getSessionToken, type StepEvent } from "./api";
 
 /**
- * Live feed over the sidecar's WebSocket: send {"job_id": ...}, receive events.
+ * Live feed over the sidecar's WebSocket: send {"job_id": ..., "token": ...},
+ * receive typed StepEvents.
  */
 export function connectJobEvents(
   jobId: string,
@@ -12,7 +13,7 @@ export function connectJobEvents(
   let closed = false;
 
   socket.onopen = () => {
-    socket.send(JSON.stringify({ job_id: jobId }));
+    socket.send(JSON.stringify({ job_id: jobId, token: getSessionToken() }));
   };
   socket.onmessage = (message) => {
     const data = JSON.parse(message.data as string) as { kind: string } & StepEvent;
@@ -28,7 +29,13 @@ export function connectJobEvents(
   socket.onclose = () => {
     if (closed) return;
     closed = true;
-    onEvent({kind: "error", step: 0, title: "Feed disconnected", detail: "Check the backend terminal.", ts: new Date().toISOString()});
+    onEvent({
+      kind: "error",
+      step: 0,
+      title: "Feed disconnected",
+      detail: "Check the backend terminal.",
+      ts: new Date().toISOString(),
+    });
     onDone?.();
   };
   socket.onerror = () => {

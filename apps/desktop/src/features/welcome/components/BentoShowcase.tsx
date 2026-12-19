@@ -52,7 +52,7 @@ const BENTO_TABS: readonly BentoTabSpec[] = [
     badgeTone: "accent",
     headline: "Cryptographic Working-Paper Provenance",
     description:
-      "Every parsed Form 16 PDF, AIS savings interest variance, and exported computation artifact links sequentially via SHA-256 hashes inside local SQLite.",
+      "Every parsed Form 16 PDF, AIS savings interest variance, approval decision, and exported artifact links sequentially via SHA-256 hashes in the local append-only audit ledger (audit.jsonl).",
     bullets: [
       "Instant tamper-verification across all session tool calls",
       "Zero third-party cloud egress or external model telemetry",

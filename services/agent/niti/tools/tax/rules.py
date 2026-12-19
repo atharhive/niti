@@ -1,23 +1,49 @@
 """Typed loading of versioned tax rule files (ADR-0003).
 
 `tax.compute` is a pure function over these models; the YAML is the only place
-fiscal parameters live.
+fiscal parameters live. All rates are exact ``Decimal`` values — binary IEEE
+floating-point inputs are rejected to prevent rounding drift.
 """
 
 from __future__ import annotations
 
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
-from typing import Any
+from typing import Annotated, Any
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, model_validator
+
+
+def _parse_rate_decimal(value: object) -> Decimal:
+    if isinstance(value, bool):
+        raise ValueError("rate cannot be a boolean")
+    if isinstance(value, float):
+        raise ValueError(
+            f"binary float rate {value!r} is forbidden; quote decimal rates as strings in YAML"
+        )
+    if isinstance(value, Decimal):
+        return value
+    if isinstance(value, (int, str)):
+        try:
+            return Decimal(str(value).strip())
+        except InvalidOperation as err:
+            raise ValueError(f"invalid decimal rate: {value!r}") from err
+    raise ValueError(f"unsupported rate type: {type(value).__name__}")
+
+
+TaxRate = Annotated[
+    Decimal,
+    BeforeValidator(_parse_rate_decimal),
+    Field(ge=Decimal("0"), le=Decimal("1")),
+]
 
 
 class Slab(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     up_to: int | None = None  # None = no upper bound (final slab)
-    rate: float = Field(ge=0, le=1)
+    rate: TaxRate
 
 
 class RebateRule(BaseModel):
@@ -45,7 +71,7 @@ class RegimeRule(BaseModel):
     deductions_disallowed: list[str] = Field(default_factory=list)
 
     @property
-    def slab_rates(self) -> list[float]:
+    def slab_rates(self) -> list[Decimal]:
         return [s.rate for s in self.slabs]
 
     @model_validator(mode="after")
@@ -63,20 +89,20 @@ class SurchargeBand(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     above: int = Field(ge=0)
-    rate: float = Field(ge=0, le=1)
+    rate: TaxRate
 
 
 class SurchargeRule(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     thresholds: list[SurchargeBand] = Field(default_factory=list)
-    max_rate_new_regime: float = Field(ge=0, le=1)
+    max_rate_new_regime: TaxRate
 
 
 class CessRule(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    health_education: float = Field(ge=0, le=1)
+    health_education: TaxRate
 
 
 class TaxRules(BaseModel):
