@@ -1,4 +1,5 @@
 import {
+  KeyRound,
   Lock,
   Mail,
   Monitor,
@@ -7,17 +8,25 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { motion } from "motion/react";
-import { useEffect, useState } from "react";
-import type { PendingApproval } from "../../lib/api";
+import { useEffect, useRef, useState } from "react";
+import type { AuthStatus, PendingApproval } from "../../lib/api";
 import { snappySpring } from "../../shared/motion";
 import { Badge, Button, Kbd, SpotlightCard } from "../../shared/ui";
 import { cn } from "../../shared/ui/cn";
 
 export interface ApprovalsProps {
   items: PendingApproval[];
-  onResolve: (id: string, decision: "approve" | "edit" | "reject") => void;
+  onResolve: (
+    id: string,
+    decision: "approve" | "edit" | "reject",
+    payloadSha256?: string,
+  ) => void;
   onReturnToWorkbench?: () => void;
   onRunSample?: () => void;
+  authStatus?: AuthStatus | null;
+  onSetupPin?: (pin: string) => Promise<void>;
+  onUnlock?: (pin: string) => Promise<void>;
+  onLock?: () => Promise<void>;
 }
 
 interface ApprovalCategory {
@@ -151,17 +160,54 @@ export function Approvals({
   onResolve,
   onReturnToWorkbench,
   onRunSample,
+  authStatus,
+  onSetupPin,
+  onUnlock,
+  onLock,
 }: ApprovalsProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [activeGateId, setActiveGateId] = useState<string>(
     GATE_SIMULATIONS[0].id,
   );
+  const [pinInput, setPinInput] = useState("");
+  const [pinError, setPinError] = useState("");
+  const [pinBusy, setPinBusy] = useState(false);
+  const pinInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Default to unlocked when rendered in isolated unit tests without auth props.
+  const authManaged = authStatus !== undefined;
+  const authUnlocked = authManaged ? Boolean(authStatus?.unlocked) : true;
+  const pinConfigured = authStatus?.pin_configured ?? false;
 
   const selected =
     items.find((item) => item.id === selectedId) ?? items[0] ?? null;
 
   const activeGate =
     GATE_SIMULATIONS.find((g) => g.id === activeGateId) ?? GATE_SIMULATIONS[0];
+
+  async function handlePinSubmit(event: React.FormEvent) {
+    event.preventDefault();
+    if (!/^[0-9]{4,8}$/.test(pinInput.trim())) {
+      setPinError("Enter a 4–8 digit Partner PIN.");
+      return;
+    }
+    setPinBusy(true);
+    setPinError("");
+    try {
+      if (pinConfigured) {
+        await onUnlock?.(pinInput.trim());
+      } else {
+        await onSetupPin?.(pinInput.trim());
+      }
+      setPinInput("");
+    } catch (err) {
+      setPinError(
+        err instanceof Error ? err.message : "Partner PIN verification failed.",
+      );
+    } finally {
+      setPinBusy(false);
+    }
+  }
 
   useEffect(() => {
     if (!selected) return;
@@ -177,18 +223,24 @@ export function Approvals({
         return;
       }
       const key = event.key.toLowerCase();
-      if (key === "a") {
+      if (key === "a" || key === "r") {
         event.preventDefault();
-        onResolve(selected.id, "approve");
-      } else if (key === "r") {
-        event.preventDefault();
-        onResolve(selected.id, "reject");
+        if (!authUnlocked) {
+          pinInputRef.current?.focus();
+          return;
+        }
+        const decision = key === "a" ? "approve" : "reject";
+        if (selected.payload_sha256) {
+          onResolve(selected.id, decision, selected.payload_sha256);
+        } else {
+          onResolve(selected.id, decision);
+        }
       }
     }
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [onResolve, selected]);
+  }, [authUnlocked, onResolve, selected]);
 
   const activeCategory = selected ? classifyTool(selected.tool_name) : null;
 
@@ -444,34 +496,109 @@ export function Approvals({
                 </div>
               </div>
 
-              <footer className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-[var(--niti-hairline)] bg-[var(--niti-surface)] px-5 py-3">
-                <div className="flex items-center gap-2 text-[11px] text-[var(--niti-text-tertiary)]">
-                  <span>Shortcuts:</span>
-                  <Kbd>A</Kbd>
-                  <span>Accept</span>
-                  <Kbd>R</Kbd>
-                  <span>Decline</span>
-                </div>
+              <footer className="mt-auto flex flex-col gap-3 border-t border-[var(--niti-hairline)] bg-[var(--niti-surface)] px-5 py-3">
+                {authManaged && !authUnlocked ? (
+                  <form
+                    onSubmit={(e) => void handlePinSubmit(e)}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--niti-approval-border)] bg-[var(--niti-approval-soft)] px-3 py-2"
+                  >
+                    <div className="flex items-center gap-2 text-xs text-[var(--niti-approval-text)]">
+                      <KeyRound size={13} strokeWidth={1.5} aria-hidden="true" />
+                      <span>
+                        {pinConfigured
+                          ? "Unlock Partner Desk with PIN"
+                          : "Set a 4–8 digit Partner PIN to authorize"}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <input
+                        ref={pinInputRef}
+                        type="password"
+                        inputMode="numeric"
+                        maxLength={8}
+                        value={pinInput}
+                        onChange={(e) => setPinInput(e.target.value)}
+                        placeholder="PIN"
+                        aria-label="Partner PIN"
+                        className="font-mono-tabular h-7 w-24 rounded-[var(--radius-sm)] border border-[var(--niti-hairline-strong)] bg-[var(--niti-canvas)] px-2 text-xs text-[var(--niti-text-primary)] focus:outline-none"
+                      />
+                      <Button
+                        type="submit"
+                        variant="secondary"
+                        size="sm"
+                        disabled={pinBusy}
+                      >
+                        {pinConfigured ? "Unlock" : "Set PIN"}
+                      </Button>
+                    </div>
+                    {pinError ? (
+                      <p role="alert" className="w-full text-[11px] text-[var(--niti-alert-text)]">
+                        {pinError}
+                      </p>
+                    ) : null}
+                  </form>
+                ) : null}
 
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="danger"
-                    size="sm"
-                    onClick={() => onResolve(selected.id, "reject")}
-                  >
-                    <span>Reject</span>
-                  </Button>
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    onClick={() => onResolve(selected.id, "approve")}
-                  >
-                    <span>
-                      {selected.tool_name === "outbox.queue_email"
-                        ? "Approve and queue"
-                        : "Approve"}
-                    </span>
-                  </Button>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 text-[11px] text-[var(--niti-text-tertiary)]">
+                    <span>Shortcuts:</span>
+                    <Kbd>A</Kbd>
+                    <span>Accept</span>
+                    <Kbd>R</Kbd>
+                    <span>Decline</span>
+                    {authManaged && authUnlocked && onLock ? (
+                      <button
+                        type="button"
+                        onClick={() => void onLock()}
+                        className="ml-2 cursor-pointer text-[11px] underline opacity-80 hover:opacity-100"
+                      >
+                        Lock desk
+                      </button>
+                    ) : null}
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      disabled={!authUnlocked}
+                      onClick={() => {
+                        if (selected.payload_sha256) {
+                          onResolve(
+                            selected.id,
+                            "reject",
+                            selected.payload_sha256,
+                          );
+                        } else {
+                          onResolve(selected.id, "reject");
+                        }
+                      }}
+                    >
+                      <span>Reject</span>
+                    </Button>
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      disabled={!authUnlocked}
+                      onClick={() => {
+                        if (selected.payload_sha256) {
+                          onResolve(
+                            selected.id,
+                            "approve",
+                            selected.payload_sha256,
+                          );
+                        } else {
+                          onResolve(selected.id, "approve");
+                        }
+                      }}
+                    >
+                      <span>
+                        {selected.tool_name === "outbox.queue_email"
+                          ? "Approve and queue"
+                          : "Approve"}
+                      </span>
+                    </Button>
+                  </div>
                 </div>
               </footer>
             </SpotlightCard>
