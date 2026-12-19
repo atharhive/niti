@@ -1,13 +1,15 @@
-"""Income-tax computation for FY2025-26 — pure functions over TaxRules.
+"""Income-tax computation for FY2025-26 — pure Decimal functions over TaxRules.
 
-Deterministic by decree (ADR-0004): no model calls, no floats in, rounding to
-the rupee at each slab band and on cess. Interpretation choices (marginal
-relief applied before cess, declaration coverage order) are recorded in
-ADR-0003 and every output is labelled draft-for-CA-review.
+Deterministic by decree (ADR-0004): no model calls, no binary floats anywhere
+in the pipeline, explicit ``ROUND_HALF_UP`` quantization to the rupee at each
+slab band, surcharge, and cess. Interpretation choices (marginal relief applied
+before cess, declaration coverage order) are recorded in ADR-0003 and every
+output is labelled draft-for-CA-review.
 """
 
 from __future__ import annotations
 
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -16,6 +18,19 @@ from niti.domain import Deductions, Money
 from niti.tools.tax.rules import RegimeRule, Slab, TaxRules
 
 RegimeName = Literal["new", "old"]
+_RUPEE = Decimal("1")
+_TEN = Decimal("10")
+_ZERO = Decimal("0")
+
+
+def round_rupee(value: Decimal) -> int:
+    """Quantize a Decimal rupee figure to nearest whole rupee (ROUND_HALF_UP)."""
+    return int(value.quantize(_RUPEE, rounding=ROUND_HALF_UP))
+
+
+def round_section_288b(total_tax: int) -> int:
+    """Section 288B rounding to the nearest multiple of Rs. 10 (HALF_UP)."""
+    return int((Decimal(total_tax) / _TEN).quantize(_RUPEE, rounding=ROUND_HALF_UP) * _TEN)
 
 
 class TaxInputs(BaseModel):
@@ -42,6 +57,7 @@ class RegimeBreakdown(BaseModel):
     tax_before_cess: int
     cess: int
     total_tax: int
+    tax_payable_288b: int = 0
 
 
 class TaxComputation(BaseModel):
@@ -66,7 +82,7 @@ def _slab_tax(taxable: int, slabs: list[Slab]) -> int:
         upper = slab.up_to
         band = (taxable if upper is None else min(taxable, upper)) - lower
         if band > 0:
-            tax += round(band * slab.rate)
+            tax += round_rupee(Decimal(band) * slab.rate)
         if upper is None or taxable <= upper:
             break
         lower = upper
@@ -74,13 +90,13 @@ def _slab_tax(taxable: int, slabs: list[Slab]) -> int:
 
 
 def _surcharge(taxable: int, slab_tax: int, rules: TaxRules, regime: RegimeName) -> int:
-    rate = 0.0
+    rate = _ZERO
     for band in rules.surcharge.thresholds:
         if taxable > band.above:
             rate = band.rate
     if regime == "new":
         rate = min(rate, rules.surcharge.max_rate_new_regime)
-    return round(slab_tax * rate)
+    return round_rupee(Decimal(slab_tax) * rate)
 
 
 def _allowed_deductions(deductions: Deductions, regime_rule: RegimeRule) -> int:
@@ -114,7 +130,8 @@ def _compute_regime(regime: RegimeName, inputs: TaxInputs, rules: TaxRules) -> R
             pre = excess
             marginal_relief_applied = True
 
-    cess = round(pre * rules.cess.health_education)
+    cess = round_rupee(Decimal(pre) * rules.cess.health_education)
+    total_tax = pre + cess
     return RegimeBreakdown(
         regime=regime,
         standard_deduction=std,
@@ -126,7 +143,8 @@ def _compute_regime(regime: RegimeName, inputs: TaxInputs, rules: TaxRules) -> R
         marginal_relief_applied=marginal_relief_applied,
         tax_before_cess=pre,
         cess=cess,
-        total_tax=pre + cess,
+        total_tax=total_tax,
+        tax_payable_288b=round_section_288b(total_tax),
     )
 
 
@@ -136,7 +154,7 @@ def _recommend(new_total: int, old_total: int) -> RegimeName:
 
 
 def compute_tax(inputs: TaxInputs, rules: TaxRules) -> TaxComputation:
-    """Compare old vs new regime for one salaried client. Pure."""
+    """Compare old vs new regime for one salaried client. Pure Decimal math."""
     new = _compute_regime("new", inputs, rules)
     old = _compute_regime("old", inputs, rules)
     return TaxComputation(
