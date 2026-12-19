@@ -18,4 +18,18 @@ describe("StatusBar", () => {
     render(<StatusBar status={null} />);
     expect(screen.getByText(/Connecting/)).toBeDefined();
   });
+
+  it("shows explicit air-gapped zero-egress badge when network_mode is air_gapped", () => {
+    render(
+      <StatusBar
+        status={{
+          online: false,
+          network_mode: "air_gapped",
+          outbox_pending: 2,
+          model: "qwen3:4b",
+        }}
+      />,
+    );
+    expect(screen.getByText(/Air-Gapped · Zero Egress · 2 in outbox/)).toBeDefined();
+  });
 });
