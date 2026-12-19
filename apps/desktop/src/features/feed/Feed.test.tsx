@@ -22,4 +22,32 @@ describe("Feed", () => {
     render(<Feed events={[]} />);
     expect(screen.getByText(/Waiting for a job/)).toBeDefined();
   });
+
+  it("never badges unverified AI summaries as Verified Math", () => {
+    render(
+      <Feed
+        events={[
+          {
+            kind: "tool_result",
+            step: 1,
+            title: "tax.compute",
+            detail: '{"total_tax":97500}',
+            ts: "2026-12-04T00:00:01Z",
+            provenance: "deterministic_math",
+          },
+          {
+            kind: "job_done",
+            step: 2,
+            title: "Job done",
+            detail: "Estimated tax is Rs. 99,999",
+            ts: "2026-12-04T00:00:02Z",
+            provenance: "ai_summary_unverified",
+            ungrounded_figures: ["99999"],
+          },
+        ]}
+      />,
+    );
+    expect(screen.getAllByText("Verified Math")).toHaveLength(1);
+    expect(screen.getByText("AI Summary · Check Figures")).toBeDefined();
+  });
 });

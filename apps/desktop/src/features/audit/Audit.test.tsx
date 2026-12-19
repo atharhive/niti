@@ -46,4 +46,33 @@ describe("Audit", () => {
 
     expect(screen.getByText("Genesis Block Ready")).toBeDefined();
   });
+
+  it("does not badge pdf.extract or failed tax entries as Verified Math", () => {
+    render(
+      <MotionProvider>
+        <Audit
+          data={{
+            verified: true,
+            entries: [
+              {
+                seq: 1,
+                action: "pdf.extract",
+                detail: "ok",
+                ts: "2026-12-06T08:00:00Z",
+              },
+              {
+                seq: 2,
+                action: "tax.compute",
+                detail: "failed with ValueError: bad PDF",
+                ts: "2026-12-06T08:00:01Z",
+              },
+            ],
+          }}
+          onVerify={() => {}}
+        />
+      </MotionProvider>,
+    );
+
+    expect(screen.queryByText("Verified Math")).toBeNull();
+  });
 });

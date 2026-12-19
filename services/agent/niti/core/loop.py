@@ -16,11 +16,16 @@ from typing import Any, Literal, Protocol
 from pydantic import BaseModel, ConfigDict
 
 from niti.approvals.policy import ActionClass, Policy, classify
-from niti.core.events import EventBus, StepEvent
+from niti.core.events import EventBus, Provenance, StepEvent
+from niti.core.grounding import verify_summary_grounding
 from niti.core.skills import Skill
 from niti.llm.ollama import ChatResponse, ToolCall, ToolCallError
 from niti.storage.db import MemoryStore
 from niti.tools.registry import Tool, ToolRegistry
+
+DETERMINISTIC_MATH_TOOLS: frozenset[str] = frozenset(
+    {"tax.compute", "tax.reconcile", "excel.build_computation"}
+)
 
 Sleeper = Callable[[float], Awaitable[None]]
 
@@ -93,8 +98,26 @@ def _system_prompt(skills: list[Skill], notes: list[Any]) -> str:
     return "\n".join(lines)
 
 
-async def _emit(bus: EventBus, kind: str, step: int, title: str, detail: str | None = None) -> None:
-    await bus.emit(StepEvent(kind=kind, step=step, title=title, detail=detail))
+async def _emit(
+    bus: EventBus,
+    kind: str,
+    step: int,
+    title: str,
+    detail: str | None = None,
+    *,
+    provenance: Provenance | None = None,
+    ungrounded_figures: list[str] | None = None,
+) -> None:
+    await bus.emit(
+        StepEvent(
+            kind=kind,
+            step=step,
+            title=title,
+            detail=detail,
+            provenance=provenance,
+            ungrounded_figures=ungrounded_figures or [],
+        )
+    )
 
 
 async def run_agent(
@@ -114,12 +137,20 @@ async def run_agent(
     ]
 
     plan = await deps.llm.chat(deps.model_name, messages, tools=None, think=False)
-    await _emit(deps.bus, "plan", 0, "Step plan", plan.content[:500])
+    await _emit(
+        deps.bus,
+        "plan",
+        0,
+        "Step plan",
+        plan.content[:500],
+        provenance="ai_summary_unverified",
+    )
     messages.append({"role": "assistant", "content": plan.content})
     messages.append({"role": "user", "content": "Begin. One tool call per turn."})
 
     available = deps.registry.names() if allowed_tools is None else allowed_tools
     specs = deps.registry.specs_for(available)
+    tool_payloads: list[Any] = []
     steps = 0
 
     while steps < deps.step_budget:
@@ -137,7 +168,16 @@ async def run_agent(
             continue
 
         if not response.tool_calls:
-            await _emit(deps.bus, "job_done", steps, "Job done", response.content[:500])
+            grounded, ungrounded = verify_summary_grounding(response.content, tool_payloads)
+            await _emit(
+                deps.bus,
+                "job_done",
+                steps,
+                "Job done",
+                response.content[:500],
+                provenance="ai_summary_grounded" if grounded else "ai_summary_unverified",
+                ungrounded_figures=ungrounded,
+            )
             return AgentOutcome(status="done", summary=response.content, steps_used=steps)
 
         call = response.tool_calls[0]
@@ -212,10 +252,25 @@ async def run_agent(
         assert result is not None
 
         if result.ok:
-            await _emit(deps.bus, "tool_result", steps, call.name, _summarize(result.data))
+            tool_payloads.append(result.data)
+            prov: Provenance = (
+                "deterministic_math"
+                if call.name in DETERMINISTIC_MATH_TOOLS
+                else "deterministic_tool"
+            )
+            await _emit(
+                deps.bus, "tool_result", steps, call.name, _summarize(result.data), provenance=prov
+            )
             observation = f"Tool {call.name} succeeded: {_summarize(result.data)}"
         else:
-            await _emit(deps.bus, "tool_result", steps, call.name, f"error: {result.error}")
+            await _emit(
+                deps.bus,
+                "tool_result",
+                steps,
+                call.name,
+                f"error: {result.error}",
+                provenance="system",
+            )
             observation = (
                 f"Tool {call.name} failed after retries: {result.error}. "
                 "Adjust your approach or finish with what you have."
