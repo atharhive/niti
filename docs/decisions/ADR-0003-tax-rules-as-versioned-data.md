@@ -22,3 +22,7 @@ rules). Adding FY2026-27 means adding one YAML file — no code change.
   near the new-regime ₹12 L line).
 - The YAML carries `draft_for_ca_review: true` and section references; the CA
   is the authority, Niti is the arithmetic.
+- Amended 2026-12-20: all fractional rates are quoted strings in YAML and
+  parsed into exact `decimal.Decimal` (`ROUND_HALF_UP` quantization per slab,
+  surcharge, and cess). Raw binary `float` rates are rejected at validation time,
+  and an AST test enforces zero floats in `niti/tools/tax/`.

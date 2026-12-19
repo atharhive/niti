@@ -236,3 +236,28 @@ class TestOperatorLoop:
         kinds = bus.kinds()
         assert "vision_action" in kinds
         assert "vision_checkpoint" in kinds
+
+    async def test_multi_action_fill_save_completes_without_early_esc_abort(self, tmp_path) -> None:
+        from niti.operators.tally_flow import TallyLedgerPayload, keyboard_ledger_fill_actions
+
+        payload = TallyLedgerPayload(
+            client_id="client_01",
+            ledger_name="Sharma",
+            parent_group="Sundry Debtors",
+            opening_balance=14_200,
+        )
+        steps = [a.model_dump_json() for a in keyboard_ledger_fill_actions(payload)]
+        flow = ScriptedFlow(
+            name="tally-create-ledger",
+            subgoals=[SubGoal(name="fill-save", instruction="Fill and save", checkpoint_id="list")],
+        )
+        # Only pass checkpoint after the 7th action (save confirm).
+        checkpoints = {"list": FakeCheckpoint([False] * 6 + [True])}
+        driver = FakeDriver()
+        deps = self._deps(FakeVLM(steps), driver, checkpoints, tmp_path, retries=2)
+        result = await run_flow(deps, flow, approved=True)
+        assert result.status == "done"
+        assert result.actions_taken == 7
+        assert "Sharma" in driver.typed
+        assert "14200" in driver.typed
+        assert "esc" not in driver.hotkeys
